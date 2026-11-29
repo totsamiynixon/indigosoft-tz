@@ -39,19 +39,22 @@ internal static class TickStorageRegistration
                 break;
             case BatchStorageVariant.Staged:
                 services.AddStagedTicks(database);
-                services.AddSingleton<WriteTickBatch>(sp => (batch, ct) => WriteStagedAsync(sp, batch, ct));
+                services.AddSingleton<WriteTickBatch>(sp => async (batch, ct) =>
+                {
+                    await using var scope = sp.CreateAsyncScope();
+                    return await scope.ServiceProvider.GetRequiredService<IStagedTicksModule>().ExecuteAsync(new StoreTicksCommand(batch), ct);
+                });
+                services.AddSingleton<FinishTickBatch>(sp => async (id, ct) =>
+                {
+                    await using var scope = sp.CreateAsyncScope();
+                    var module = scope.ServiceProvider.GetRequiredService<IStagedTicksModule>();
+                    await module.ExecuteAsync(new StoreRejectedCommand(id), ct);
+                    return await module.ExecuteAsync(new AdvanceCheckpointCommand(id), ct);
+                });
                 break;
             default:
                 throw new InvalidOperationException($"Unknown tick storage variant '{variant}'.");
         }
     }
 
-    private static async Task<BatchOutcome> WriteStagedAsync(IServiceProvider services, TickBatch batch, CancellationToken ct)
-    {
-        await using var scope = services.CreateAsyncScope();
-        var module = scope.ServiceProvider.GetRequiredService<IStagedTicksModule>();
-        await module.ExecuteAsync(new StoreTicksCommand(batch), ct);
-        await module.ExecuteAsync(new StoreRejectedCommand(batch.CommandId), ct);
-        return await module.ExecuteAsync(new AdvanceCheckpointCommand(batch.CommandId), ct);
-    }
 }

@@ -1,4 +1,6 @@
 using Aggregator.IntegrationTests.Infrastructure;
+using Aggregator.IntegrationTests.Coordination;
+using Aggregator.Ingestion.Core;
 using Aggregator.Modules.Ticks.Contracts.Queries;
 using Aggregator.Modules.Ticks.Contracts.Recovery;
 using Aggregator.Modules.Ticks.Contracts;
@@ -163,13 +165,76 @@ public sealed class TickStorageTests(PostgresFixture postgres)
         var active = scope.ServiceProvider.GetRequiredService<IStagedTicksModule>();
         await active.ExecuteAsync(new StoreTicksCommand(next));
         await Assert.ThrowsAsync<InvalidOperationException>(() => other.WriteAsync(later));
-        Assert.Null(await other.Queries.ExecuteAsync(new GetTickQuery(Source, "102")));
+        Assert.NotNull(await other.Queries.ExecuteAsync(new GetTickQuery(Source, "102")));
         Assert.Equal(100, (await other.Queries.ExecuteAsync(new GetTradeRecoveryPositionQuery(Source))).Confirmed);
 
         await active.ExecuteAsync(new StoreRejectedCommand(next.CommandId));
         await active.ExecuteAsync(new AdvanceCheckpointCommand(next.CommandId));
         await other.WriteAsync(later);
         Assert.Equal(102, (await other.Queries.ExecuteAsync(new GetTradeRecoveryPositionQuery(Source))).Confirmed);
+    }
+
+    [Fact]
+    public async Task Staged_quarantine_outage_allows_new_trades_and_replays_errors_after_restart()
+    {
+        await postgres.ResetAsync();
+        await using var host = new StorageHost(postgres, "Staged");
+        await host.WriteAsync(Batch(Trade("100", 100)));
+        await host.SqlAsync("ALTER TABLE rejected_ticks ADD CONSTRAINT unavailable CHECK (false)");
+        var batch = Batch(Trade("101", 101), Trade("100", 100) with { Price = 11m }) with { Rejected = [Rejected(102)] };
+        try
+        {
+            await host.AdmitAsync(batch);
+            await Assert.ThrowsAsync<PostgresException>(host.DrainAsync);
+            await host.RestartAsync();
+            await host.StartWritersAsync();
+            var queue = host.Services.GetRequiredService<IIngestionQueue>();
+            await queue.EnqueueAsync(new IngestItem(Source, Trade("103", 103), null, 0, 103), TestContext.Current.CancellationToken);
+            await Eventually.HoldsAsync(async () => await host.CountAsync("ticks") == 3, "later live trade stored during quarantine outage");
+            Assert.Equal(3, await host.CountAsync("ticks"));
+            Assert.Equal(0, await host.CountAsync("rejected_ticks"));
+            Assert.Equal(2, await host.CountAsync("pending_stream_batches"));
+            Assert.Equal(100, (await host.Queries.ExecuteAsync(new GetTradeRecoveryPositionQuery(Source))).Confirmed);
+            await host.RestartAsync();
+        }
+        finally { await host.SqlAsync("ALTER TABLE rejected_ticks DROP CONSTRAINT unavailable"); }
+        await host.StartWritersAsync();
+        await Eventually.HoldsAsync(async () => await host.CountAsync("pending_stream_batches") == 0, "recovery with no new trades");
+        Assert.Equal(2, await host.CountAsync("rejected_ticks"));
+        Assert.Equal(103, (await host.Queries.ExecuteAsync(new GetTradeRecoveryPositionQuery(Source))).Confirmed);
+        await host.RestartAsync();
+        await host.WriteAsync(batch);
+        Assert.Equal(3, await host.CountAsync("ticks"));
+        Assert.Equal(2, await host.CountAsync("rejected_ticks"));
+        Assert.Equal(0, await host.CountAsync("pending_stream_batches"));
+    }
+
+    [Fact]
+    public async Task Restart_between_first_commit_and_disk_handoff_recovers_the_original_conflict()
+    {
+        await postgres.ResetAsync();
+        await using var host = new StorageHost(postgres, "Staged");
+        await host.WriteAsync(Batch(Trade("100", 100)));
+        var batch = Batch(Trade("101", 101), Trade("100", 100) with { Price = 12m });
+        // Reserve the next destination name as a directory: fsync can succeed but publication cannot.
+        var next = await host.NextTicketAsync();
+        var block = Directory.CreateDirectory(Path.Combine(host.DeliveryDirectory, $"{next:D20}-{batch.CommandId:N}.batch"));
+        try
+        {
+            var error = await Record.ExceptionAsync(() => host.AdmitAsync(batch));
+            Assert.True(error is IOException or UnauthorizedAccessException);
+            Assert.Equal(2, await host.CountAsync("ticks"));
+            Assert.Equal(1, await host.CountAsync("pending_stream_batches"));
+            Assert.Equal(0, await host.CountAsync("rejected_ticks"));
+        }
+        finally { block.Delete(); }
+        await host.RestartAsync();
+        await host.StartWritersAsync();
+        await Eventually.HoldsAsync(async () => await host.CountAsync("pending_stream_batches") == 0, "disk handoff recovered after restart");
+        Assert.Equal(1, await host.CountAsync("rejected_ticks"));
+        Assert.Equal(101, (await host.Queries.ExecuteAsync(new GetTradeRecoveryPositionQuery(Source))).Confirmed);
+        Assert.Equal(10m, (await host.Queries.ExecuteAsync(new GetTickQuery(Source, "100")))!.Price);
+        Assert.Equal(2, await host.CountAsync("ticks"));
     }
 
     [Fact]

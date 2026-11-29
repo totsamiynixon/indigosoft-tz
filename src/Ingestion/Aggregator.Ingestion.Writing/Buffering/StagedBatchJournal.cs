@@ -1,12 +1,11 @@
 using Aggregator.Core;
-using Aggregator.Ingestion.Writing.Persistence;
 using Aggregator.Modules.Ticks.Contracts;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 namespace Aggregator.Ingestion.Writing.Buffering;
 
-/// <summary>All staged writers for a deployment use one journal. Its exclusive file lock covers all three commits.</summary>
+/// <summary>The shared input lock covers the first commit and publication of its delivery file.</summary>
 internal sealed class StagedBatchJournal(IOptions<WritingOptions> options, TimeProvider clock, ILogger<DiskBuffer> log)
     : IDurableBatchJournal<TickBatch, BatchOutcome>
 {
@@ -17,7 +16,7 @@ internal sealed class StagedBatchJournal(IOptions<WritingOptions> options, TimeP
     // Used after the shutdown deadline. Each append opens a new segment behind the durable head.
     public bool TryAppend(TickBatch command)
     {
-        using var journal = TryOpen() ?? throw new IOException("The shared staged journal is busy.");
+        using var journal = TryOpen(_directory) ?? throw new IOException("The shared staged journal is busy.");
         return journal.HeadMatches(command.CommandId) || journal.TryAppend(Admit(command));
     }
 
@@ -41,9 +40,8 @@ internal sealed class StagedBatchJournal(IOptions<WritingOptions> options, TimeP
                     return new StagedJournalEntry(journal, head);
                 }
 
-                var recovered = await recover(head.Command, cancellationToken);
+                await recover(head.Command, cancellationToken);
                 journal.Commit(head);
-                CommitReporter.Report(head.Command, recovered);
             }
 
             if (!journal.TryAppend(Admit(command)))
@@ -65,7 +63,7 @@ internal sealed class StagedBatchJournal(IOptions<WritingOptions> options, TimeP
         while (true)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            if (TryOpen() is { } journal)
+            if (TryOpen(_directory) is { } journal)
             {
                 return journal;
             }
@@ -77,11 +75,11 @@ internal sealed class StagedBatchJournal(IOptions<WritingOptions> options, TimeP
     private TickBatch Admit(TickBatch command) =>
         command with { ValidatedAtUtc = command.ValidatedAtUtc ?? clock.GetUtcNow() };
 
-    private DiskBuffer? TryOpen()
+    private DiskBuffer? TryOpen(string directory)
     {
         try
         {
-            return new DiskBuffer(_settings, _directory, log, strictRecovery: true);
+            return new DiskBuffer(_settings, directory, log, strictRecovery: true);
         }
         catch (InvalidOperationException ex) when (ex.InnerException is IOException io &&
             (io.HResult & 0xffff) is 11 or 32 or 33)

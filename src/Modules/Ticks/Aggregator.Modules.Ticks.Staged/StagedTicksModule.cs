@@ -1,85 +1,110 @@
+using System.Text.Json;
 using Aggregator.Core;
 using Aggregator.Modules.Ticks.Contracts;
 using Aggregator.Modules.Ticks.Postgres.Storage;
 using Aggregator.Modules.Ticks.Staged.Contracts;
+using Dapper;
 
 namespace Aggregator.Modules.Ticks.Staged;
 
-internal sealed class StagedTicksModule(IDurableBatchJournal<TickBatch, BatchOutcome> journal, BatchTransactions transactions)
-    : IStagedTicksModule, IAsyncDisposable
+internal sealed class StagedTicksModule(
+    IDurableBatchJournal<TickBatch, BatchOutcome> input,
+    IDeferredBatchQueue<TickBatch> delivery,
+    BatchTransactions transactions) : IStagedTicksModule
 {
-    private readonly SemaphoreSlim _gate = new(1);
-    private StagedTickBatch? _active;
-    private bool _disposed;
-
-    public async Task ExecuteAsync(StoreTicksCommand command, CancellationToken cancellationToken)
+    public async Task<BatchOutcome> ExecuteAsync(StoreTicksCommand command, CancellationToken cancellationToken)
     {
-        await _gate.WaitAsync(cancellationToken);
-        try
+        using var entry = await input.AcquireAsync(command.Batch, StoreAndHandOffAsync, cancellationToken);
+        var outcome = await StoreAndHandOffAsync(entry.Batch, cancellationToken);
+        entry.Complete();
+        return outcome;
+    }
+
+    private async Task<BatchOutcome> StoreAndHandOffAsync(TickBatch batch, CancellationToken ct)
+    {
+        var (ticket, outcome, insertedTrades) = await transactions.CommitAsync(async sql =>
         {
-            ObjectDisposedException.ThrowIf(_disposed, this);
-            if (_active is not null) throw new InvalidOperationException("Finish the active batch before starting another.");
-            var entry = await journal.AcquireAsync(command.Batch, RecoverAsync, cancellationToken);
-            var batch = new StagedTickBatch(entry.Batch, transactions, entry);
-            try
+            // Tickets must reflect commit order, including writers with independent input journals.
+            await ExecuteAsync(sql, "SELECT pg_advisory_xact_lock(19725609, 1)", null, ct);
+            var existing = await sql.Transaction.Connection!.QuerySingleOrDefaultAsync<AdmissionReceipt>(Command(sql,
+                "SELECT ticket, receipt FROM pending_stream_batches WHERE batch_id = @CommandId", new { batch.CommandId }, ct));
+            if (existing?.Receipt is { } receipt)
+                return (existing.Ticket, JsonSerializer.Deserialize<BatchOutcome>(receipt)!, null);
+
+            var result = await sql.StoreTicksAsync(batch.Records, batch.Rejected, batch.ValidatedAtUtc!.Value, ct);
+            // Keep the bad payloads off the trade database. A committed ticket always has
+            // the exact input rejections and conflicts on disk before it can be published.
+            await delivery.PrepareAsync(batch with { Rejected = result.Rejections }, ct);
+            const string save = """
+                INSERT INTO pending_stream_batches(batch_id, receipt) VALUES (@CommandId, @Receipt)
+                ON CONFLICT (batch_id) DO UPDATE SET receipt = EXCLUDED.receipt
+                RETURNING ticket
+                """;
+            var ticket = await sql.Transaction.Connection!.QuerySingleAsync<long>(Command(sql, save,
+                new { batch.CommandId, Receipt = JsonSerializer.SerializeToUtf8Bytes(result.Outcome) }, ct));
+            return (ticket, result.Outcome, result.InsertedTrades);
+        }, ct);
+        if (LabTrace.Enabled) LabTrace.Write("db.stage", new { batch = batch.CommandId, stage = "Ticks", records = insertedTrades });
+        // A crash here leaves both the input journal and the prepared file intact.
+        delivery.Publish(ticket, batch.CommandId);
+        return outcome;
+    }
+
+    public async Task ExecuteAsync(StoreRejectedCommand command, CancellationToken ct)
+    {
+        var batch = await HeadAsync(command.BatchId, ct);
+        await transactions.CommitAsync(async sql =>
+        {
+            var stored = await sql.Transaction.Connection!.QuerySingleOrDefaultAsync<bool?>(Command(sql,
+                "SELECT rejected_stored FROM pending_stream_batches WHERE ticket = @Ticket AND batch_id = @BatchId FOR UPDATE", new { batch.Ticket, command.BatchId }, ct));
+            if (stored == false)
             {
-                await batch.StoreTicksAsync(cancellationToken);
-                _active = batch;
+                await sql.StoreRejectedAsync([.. batch.Batch.Rejected], ct);
+                await ExecuteAsync(sql, "UPDATE pending_stream_batches SET rejected_stored = true WHERE batch_id = @BatchId", command, ct);
             }
-            catch
-            {
-                batch.Dispose();
-                throw;
-            }
-        }
-        finally { _gate.Release(); }
+            return true;
+        }, ct);
+        Trace(command.BatchId, "Rejected");
     }
 
-    public async Task ExecuteAsync(StoreRejectedCommand command, CancellationToken cancellationToken)
+    public async Task<BatchOutcome> ExecuteAsync(AdvanceCheckpointCommand command, CancellationToken ct)
     {
-        await _gate.WaitAsync(cancellationToken);
-        try { await Active(command.BatchId).StoreRejectedAsync(cancellationToken); }
-        finally { _gate.Release(); }
-    }
-
-    public async Task<BatchOutcome> ExecuteAsync(AdvanceCheckpointCommand command, CancellationToken cancellationToken)
-    {
-        await _gate.WaitAsync(cancellationToken);
-        try
+        var batch = await HeadAsync(command.BatchId, ct);
+        var outcome = await transactions.CommitAsync(async sql =>
         {
-            var batch = Active(command.BatchId);
-            var outcome = await batch.AdvanceCheckpointAsync(cancellationToken);
-            batch.Dispose();
-            _active = null;
-            return outcome;
-        }
-        finally { _gate.Release(); }
+            const string lookup = """
+                SELECT receipt, rejected_stored AS Stored,
+                    ticket = (SELECT min(ticket) FROM pending_stream_batches) AS Oldest
+                FROM pending_stream_batches WHERE ticket = @Ticket AND batch_id = @BatchId FOR UPDATE
+                """;
+            var row = await sql.Transaction.Connection!.QuerySingleOrDefaultAsync<PendingReceipt>(Command(sql, lookup, new { batch.Ticket, command.BatchId }, ct));
+            if (row is null) return new BatchOutcome(0, 0, 0, 0); // Lost commit reply or concurrent recovery.
+            if (!row.Stored || !row.Oldest)
+                throw new InvalidOperationException("The checkpoint must wait for earlier batches and for quarantine.");
+            await sql.ConfirmTradesAsync(batch.Batch.Records, batch.Batch.Rejected, ct);
+            await sql.AdvanceCheckpointAsync(batch.Batch.Checkpoints, ct);
+            await ExecuteAsync(sql, "DELETE FROM pending_stream_batches WHERE batch_id = @BatchId", command, ct);
+            return JsonSerializer.Deserialize<BatchOutcome>(row.Receipt)!;
+        }, ct);
+        Trace(command.BatchId, "Checkpoint");
+        await delivery.CompleteAsync(batch.Ticket, command.BatchId, ct);
+        return outcome;
     }
 
-    private StagedTickBatch Active(Guid id)
+    private async Task<DeferredBatch<TickBatch>> HeadAsync(Guid id, CancellationToken ct)
     {
-        ObjectDisposedException.ThrowIf(_disposed, this);
-        return _active?.Id == id ? _active : throw new InvalidOperationException("No active batch with this ID in the current scope.");
+        var head = await delivery.PeekAsync(ct);
+        return head?.Batch.CommandId == id ? head : throw new InvalidOperationException("This batch is not at the head of the delivery queue.");
     }
 
-    private async Task<BatchOutcome> RecoverAsync(TickBatch previous, CancellationToken token)
-    {
-        // The journal holds the file lock and acknowledges this entry after all three commits succeed.
-        using var batch = new StagedTickBatch(previous, transactions, entry: null);
-        await batch.StoreTicksAsync(token);
-        await batch.StoreRejectedAsync(token);
-        return await batch.AdvanceCheckpointAsync(token);
-    }
+    private static CommandDefinition Command(BatchWriteSteps sql, string text, object? args, CancellationToken ct) =>
+        new(text, args, sql.Transaction, cancellationToken: ct);
 
-    public async ValueTask DisposeAsync()
+    private static Task<int> ExecuteAsync(BatchWriteSteps sql, string text, object? args, CancellationToken ct) =>
+        sql.Transaction.Connection!.ExecuteAsync(Command(sql, text, args, ct));
+
+    private static void Trace(Guid batchId, string stage)
     {
-        await _gate.WaitAsync();
-        try
-        {
-            _disposed = true;
-            _active?.Dispose();
-            _active = null;
-        }
-        finally { _gate.Release(); }
+        if (LabTrace.Enabled) LabTrace.Write("db.stage", new { batch = batchId, stage });
     }
 }

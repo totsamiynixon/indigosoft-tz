@@ -109,7 +109,10 @@ public sealed class BatchWriteSteps(NpgsqlUnitOfWork unitOfWork, BatchTables tab
             }
         }
 
-        return new TickWriteResult(new BatchOutcome(inserted.Count, duplicates, conflicts, quarantine.Count), quarantine);
+        return new TickWriteResult(new BatchOutcome(inserted.Count, duplicates, conflicts, quarantine.Count), quarantine)
+        {
+            InsertedTrades = LabTrace.Enabled ? inserted.Select(key => candidates[key].Record).ToArray() : null
+        };
     }
 
     private async Task<List<TickKey>> InsertTicksAsync(List<TickCandidate> pending, CancellationToken cancellationToken)

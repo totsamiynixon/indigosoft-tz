@@ -51,6 +51,8 @@ public static class BatchWritingServiceCollectionExtensions
     public static IServiceCollection AddStagedBatchJournal(this IServiceCollection services)
     {
         services.TryAddSingleton<IDurableBatchJournal<TickBatch, BatchOutcome>, StagedBatchJournal>();
+        services.TryAddSingleton<IDeferredBatchQueue<TickBatch>, StagedDeliveryQueue>();
+        services.AddHostedService<StagedDeliveryWorker>();
         return services;
     }
 

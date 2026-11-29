@@ -20,7 +20,8 @@ internal sealed class BufferingPolicy(
     IOptions<WritingOptions> options,
     TimeProvider time,
     ILogger<BufferingPolicy> logger,
-    IDurableBatchJournal<TickBatch, BatchOutcome>? journal = null) : IDiskRecovery
+    IDurableBatchJournal<TickBatch, BatchOutcome>? journal = null,
+    IDeferredBatchQueue<TickBatch>? delivery = null) : IDiskRecovery
 {
     private readonly TaskCompletionSource _journalRecovered = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private static readonly TimeSpan BufferRetryInterval = TimeSpan.FromSeconds(1);
@@ -37,8 +38,7 @@ internal sealed class BufferingPolicy(
         if (journal is not null)
         {
             await _journalRecovered.Task.WaitAsync(cancellationToken);
-            var committed = await store.WriteAsync(command, cancellationToken);
-            CommitReporter.Report(command, committed);
+            await store.WriteAsync(command, cancellationToken);
             return;
         }
 
@@ -87,8 +87,7 @@ internal sealed class BufferingPolicy(
     {
         while (journal is not null && await journal.PendingAsync(cancellationToken) is { } pending)
         {
-            var recovered = await store.WriteAsync(pending, cancellationToken);
-            CommitReporter.Report(pending, recovered);
+            await store.WriteAsync(pending, cancellationToken);
         }
 
         _journalRecovered.TrySetResult();
@@ -100,7 +99,7 @@ internal sealed class BufferingPolicy(
             using var activity = WritingTelemetry.StartBatchSpan("tick.batch.replay", items);
 
             var outcome = await store.WriteAsync(batch.Command, cancellationToken);
-            CommitReporter.Report(batch.Command, outcome);
+            if (delivery is null) CommitReporter.Report(batch.Command, outcome);
             buffer.Commit(batch);
             AggregatorTelemetry.DiskDrained.Add(items);
 
@@ -120,11 +119,13 @@ internal sealed class BufferingPolicy(
             var nextCommit = buffer.Committed;
             if (!buffer.HasPending)
             {
-                return;
+                break;
             }
 
             await nextCommit.WaitAsync(cancellationToken);
         }
+        while (delivery is not null && await delivery.PeekAsync(cancellationToken) is not null)
+            await Task.Delay(TimeSpan.FromMilliseconds(100), time, cancellationToken);
     }
 
     private async Task SpillAsync(TickBatch command, CancellationToken cancellationToken)

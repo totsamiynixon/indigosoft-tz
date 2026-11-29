@@ -2,5 +2,5 @@ using Aggregator.Modules.Ticks.Contracts;
 
 namespace Aggregator.Ingestion.Writing.Persistence;
 
-/// <summary>Entry point used by the ingestion writer for the selected module.</summary>
+/// <summary>Writes the batch. In staged mode success means trades committed and remaining work durably handed off.</summary>
 public delegate Task<BatchOutcome> WriteTickBatch(TickBatch batch, CancellationToken cancellationToken);

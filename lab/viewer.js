@@ -18,6 +18,8 @@ const writerSteps={
   'db.committed':['commit','Запись завершена']
 };
 titles['disk.read']='Писатель прочитал батч с диска';
+titles['delivery.append']='Батч передан для записи карантина';
+titles['delivery.release']='Файл карантина освобождён';
 titles['db.attempt']='Попытка записи в БД';
 const esc = value => String(value??'—').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const number = new Intl.NumberFormat('ru-RU', {useGrouping:'always'});
@@ -39,7 +41,7 @@ function keyFor(record, venue, native=false){
 function initial(){
   return {index:0,services:{},links:{},faults:{},variant:null,depth:null,disk:new Set(),writerSteps:{},full:false,db:false,sample:{},
     created:0,rows:new Map(),ambiguous:new Set(),batches:new Map(),order:[],frames:[],journal:[],requests:0,reply:null,
-    outage:null,historyCode:null,diskLast:null,tableChanged:{},commits:0,rejected:0};
+    outage:null,historyCode:null,diskLast:null,delivery:new Map(),deliveryBytes:0,tableChanged:{},commits:0,rejected:0};
 }
 function apply(s,e,venue,origin){
   const d=e.data, belongs=d.provider===venues[venue].adapter;
@@ -109,18 +111,30 @@ function apply(s,e,venue,origin){
       s.diskLast=e;
       s.diskBytes=d.totalBytes;
       if(e.kind==='disk.append'&&s.blockedBatch===d.batch)s.blockedBatch=null;
-      if(e.kind==='disk.append')s.disk.add(d.batch);else s.disk.delete(d.batch);
+      if(e.kind==='disk.append')s.disk.add(d.batch);else if(!s.delivery.has(d.batch))s.disk.delete(d.batch);
       const b=s.batches.get(d.batch);if(b)b[e.kind==='disk.append'?'append':'release']=e;
       break;
     }
     case 'disk.read':s.diskLast=e;break;
+    case 'delivery.append':
+      s.deliveryBytes+=d.bytes-(s.delivery.get(d.batch)??0);s.delivery.set(d.batch,d.bytes);
+      s.disk.add(d.batch);s.diskLast=e;break;
+    case 'delivery.release':
+      s.deliveryBytes-=s.delivery.get(d.batch)??0;s.delivery.delete(d.batch);
+      s.disk.delete(d.batch);s.diskLast=e;break;
     case 'disk.full':s.diskLast=e;s.blockedBatch=d.batch;break;
-    case 'db.stage':{const b=s.batches.get(d.batch);if(b)b.stages[d.stage]=e;break;}
+    case 'db.stage':{
+      const b=s.batches.get(d.batch);if(b)b.stages[d.stage]=e;
+      for(const record of d.records??[]){
+        const row=priceRow(record);if(row&&!s.ambiguous.has(keyFor(record,venue)))row.stored??=secs;
+      }
+      break;
+    }
     case 'db.committed':{
       if(s.blockedBatch===d.batch)s.blockedBatch=null;
       s.commits+=d.outcome.inserted;s.rejected+=d.outcome.quarantined;
       const b=s.batches.get(d.batch);if(b)b.commit=e;
-      for(const r of d.records){
+      for(const r of b?.stages.Ticks?.data.records!=null?[]:d.records){
         const row=priceRow(r);if(row&&!s.ambiguous.has(keyFor(r,venue)))row.stored??=secs;
       }
       break;
@@ -246,14 +260,15 @@ export function mount(shared){
         controls=service(venue,s.services[venue])+ctl('Отправить 3 битых кадра','fault',venue,'malformed')+ctl('Дубликаты 50% на 12 с','fault',venue,'duplicates')+ctl('Оборвать WS-сессию','fault',venue,'disconnect')+ctl('Сбросить сбои биржи','fault',venue,'reset');break;
       case 'disk':
         info=s.variant==='staged'?'Каждый батч сохраняется на диск до первой команды. После третьего коммита приложение освобождает место.':'При проблемах с записью приложение сохраняет батчи на диск и повторяет их позже.';
-        facts=fact('Батчей на диске',s.disk.size)+fact('Размер файлов по последнему событию',s.diskBytes==null?'—':number.format(s.diskBytes)+' Б')+fact('Последнее событие',titles[s.diskLast?.kind]);
+        facts=fact('Батчей на диске',s.disk.size)+fact('Размер файлов по последнему событию',s.diskBytes==null?'—':number.format(s.diskBytes+s.deliveryBytes)+' Б')+fact('Последнее событие',titles[s.diskLast?.kind]);
+        if(s.variant==='staged')facts+=fact('Ожидают карантина или позиции',s.delivery.size);
         if(s.blockedBatch)facts+=fact('Батч ждёт места',s.batches.has(s.blockedBatch)?'B'+s.batches.get(s.blockedBatch).n:s.blockedBatch);
         controls=ctl(s.full?'Восстановить место':'Имитировать переполнение','capacity','disk',!s.full);break;
       case 'sql':facts=fact('Сеть до БД',dbLink?'Включена':'Разорвана')+fact('PostgreSQL',s.db?'Работает':'Недоступна');controls=linkSettings('db',dbLink);break;
       case 'queue':facts=fact('Сообщений в RAM',s.depth);break;
       case 'batch':facts=fact('Собрано батчей',s.order.length);break;
       case 'writer':{
-        info=s.variant==='staged'?'Писатель сохраняет батч в журнале до первой команды и освобождает его после третьего коммита.':'Писатель пробует записать батч в PostgreSQL. При длительном сбое сохраняет батчи на диск и дочитывает их по порядку.';
+        info=s.variant==='staged'?'Писатель записывает сделки и передаёт файл фоновому обработчику. Если карантин недоступен, новые сделки продолжают записываться, пока хватает места на диске.':'Писатель пробует записать батч в PostgreSQL. При длительном сбое сохраняет батчи на диск и дочитывает их по порядку.';
         const steps=Object.values(s.writerSteps).sort((a,b)=>b.ms-a.ms);
         facts=steps.map(e=>{
           const batch=s.batches.get(e.data.batch);
@@ -460,7 +475,7 @@ export function mount(shared){
     variantNote.textContent=variantError||(switching?'Запускается новый прогон…':'Смена способа записи начнёт новый прогон с пустой БД.');
     $text('sourceName',venueName()+' · '+venues[venue].pair);
     $text('priceTitle','Цена сделки · '+venues[venue].pair);
-    $text('created',s.created);$text('written',s.commits);$text('rejected',s.rejected);
+    $text('created',s.created);$text('written',s.variant==='staged'?(s.sample.tables?.ticks??s.commits):s.commits);$text('rejected',s.variant==='staged'?(s.sample.tables?.rejected_ticks??s.rejected):s.rejected);
     $text('lost',s.sample.tables?s.sample.gaps?.length??0:'—');
     timeline();drawMap();inspector();recovery();renderBatch();frames();
     shared.chart((cursor-base())/1000,Array.from(s.rows.values()).filter(r=>r.time>=(cursor-base())/1000-42||r.received>=(cursor-base())/1000-42||r.stored>=(cursor-base())/1000-42));

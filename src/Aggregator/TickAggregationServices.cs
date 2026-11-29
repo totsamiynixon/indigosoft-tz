@@ -42,6 +42,8 @@ internal static class TickAggregationServices
         services.AddAlphaIntegration().AddDeribitIntegration().AddGammaIntegration();
         // Hosted services stop in reverse order. Readers finish before the writer drains.
         services.Configure<HostOptions>(options => options.ShutdownTimeout = TimeSpan.FromSeconds(90));
+        if (storage == BatchStorageVariant.Staged)
+            services.AddStagedBatchJournal(); // Start delivery before the writer, stop it after the writer drains.
         services.AddBatchWriting(config.GetSection(WritingOptions.SectionName));
         if (storage != BatchStorageVariant.AtomicBatch)
         {
@@ -52,7 +54,6 @@ internal static class TickAggregationServices
 
         if (storage == BatchStorageVariant.Staged)
         {
-            services.AddStagedBatchJournal();
             if (coordinationMode == CoordinationMode.Postgres)
             {
                 services.AddOptions<WritingOptions>().Validate(

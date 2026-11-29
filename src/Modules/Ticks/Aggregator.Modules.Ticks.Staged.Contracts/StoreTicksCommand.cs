@@ -3,4 +3,4 @@ using Aggregator.Modules.Ticks.Contracts;
 
 namespace Aggregator.Modules.Ticks.Staged.Contracts;
 
-public sealed record StoreTicksCommand(TickBatch Batch) : ICommand;
+public sealed record StoreTicksCommand(TickBatch Batch) : ICommand<BatchOutcome>;
