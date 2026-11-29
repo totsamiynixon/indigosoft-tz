@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\..\Aggregator.Core\Aggregator.Core.csproj" />
+    <ProjectReference Include="..\Aggregator.Coordination.Core\Aggregator.Coordination.Core.csproj" />
+    <PackageReference Include="DistributedLock.Postgres" />
+    <PackageReference Include="Npgsql" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
+    <PackageReference Include="Microsoft.Extensions.Options" />
+    <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" />
+    <InternalsVisibleTo Include="Aggregator.UnitTests" />
+  </ItemGroup>
+</Project>

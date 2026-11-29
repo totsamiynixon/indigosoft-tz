@@ -1,0 +1,76 @@
+x-simulator: &simulator
+  build:
+    context: .
+    args: { APP: Simulator }
+
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: ticks
+      POSTGRES_USER: ticks
+      POSTGRES_PASSWORD: ticks-local
+    ports: ["127.0.0.1:5432:5432"]
+    volumes:
+      - tick-db:/var/lib/postgresql/data
+      - ./db/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ticks -d ticks"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+
+  alpha:
+    <<: *simulator
+    environment:
+      Provider__Type: alpha
+      StateDirectory: /var/lib/simulator
+    volumes: [alpha-state:/var/lib/simulator]
+    ports: ["127.0.0.1:5101:8080"]
+
+  deribit:
+    <<: *simulator
+    environment:
+      Provider__Type: deribit
+      StateDirectory: /var/lib/simulator
+    volumes: [deribit-state:/var/lib/simulator]
+    ports: ["127.0.0.1:5102:8080"]
+
+  gamma:
+    <<: *simulator
+    environment:
+      Provider__Type: gamma
+      StateDirectory: /var/lib/simulator
+    volumes: [gamma-state:/var/lib/simulator]
+    ports: ["127.0.0.1:5103:8080"]
+
+  aggregator:
+    build:
+      context: .
+      args: { APP: Aggregator }
+    environment:
+      Storage__Variant: "${TICK_STORAGE_VARIANT:-AtomicBatch}"
+      ConnectionStrings__Ticks: "Host=db;Database=ticks;Username=ticks;Password=ticks-local;Timeout=5;Command Timeout=15"
+      Providers__0__WebSocketUrl: ws://alpha:8080/ws
+      Providers__0__RestUrl: http://alpha:8080
+      Providers__1__WebSocketUrl: ws://deribit:8080/ws/api/v2
+      Providers__1__RestUrl: http://deribit:8080
+      Providers__2__WebSocketUrl: ws://gamma:8080/
+      Providers__2__RestUrl: http://gamma:8080
+      Ingestion__Writing__DiskBufferDirectory: /var/lib/tick-buffer
+    ports: ["127.0.0.1:5100:8080"]
+    volumes:
+      - tick-buffer:/var/lib/tick-buffer
+    depends_on:
+      db: { condition: service_healthy }
+      alpha: { condition: service_started }
+      deribit: { condition: service_started }
+      gamma: { condition: service_started }
+    stop_grace_period: 100s
+
+volumes:
+  alpha-state:
+  deribit-state:
+  gamma-state:
+  tick-db:
+  tick-buffer:

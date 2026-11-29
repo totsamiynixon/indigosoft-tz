@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\..\Aggregator.Core\Aggregator.Core.csproj" />
+    <ProjectReference Include="..\Aggregator.Ingestion.Core\Aggregator.Ingestion.Core.csproj" />
+    <ProjectReference Include="..\..\Integrations\Aggregator.Integrations.Core\Aggregator.Integrations.Core.csproj" />
+    <ProjectReference Include="..\..\Coordination\Aggregator.Coordination.Core\Aggregator.Coordination.Core.csproj" />
+    <ProjectReference Include="..\..\Modules\Ticks\Aggregator.Modules.Ticks.Contracts\Aggregator.Modules.Ticks.Contracts.csproj" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
+    <PackageReference Include="Microsoft.Extensions.Options" />
+    <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
+    <PackageReference Include="Microsoft.Extensions.Hosting.Abstractions" />
+    <InternalsVisibleTo Include="Aggregator.UnitTests" />
+    <InternalsVisibleTo Include="DynamicProxyGenAssembly2" />
+  </ItemGroup>
+</Project>

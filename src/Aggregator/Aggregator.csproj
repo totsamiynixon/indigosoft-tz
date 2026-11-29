@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <ItemGroup>
+    <ProjectReference Include="..\Ingestion\Aggregator.Ingestion.Writing\Aggregator.Ingestion.Writing.csproj" />
+    <ProjectReference Include="..\Ingestion\Aggregator.Ingestion.Reading\Aggregator.Ingestion.Reading.csproj" />
+    <ProjectReference Include="..\Coordination\Aggregator.Coordination.Postgres\Aggregator.Coordination.Postgres.csproj" />
+    <ProjectReference Include="..\Coordination\Aggregator.Coordination.InProcess\Aggregator.Coordination.InProcess.csproj" />
+    <ProjectReference Include="..\Aggregator.Core\Aggregator.Core.csproj" />
+    <ProjectReference Include="..\Integrations\Aggregator.Integrations.Core\Aggregator.Integrations.Core.csproj" />
+    <ProjectReference Include="..\Integrations\Aggregator.Integrations.Alpha\Aggregator.Integrations.Alpha.csproj" />
+    <ProjectReference Include="..\Integrations\Aggregator.Integrations.Deribit\Aggregator.Integrations.Deribit.csproj" />
+    <ProjectReference Include="..\Integrations\Aggregator.Integrations.Gamma\Aggregator.Integrations.Gamma.csproj" />
+    <ProjectReference Include="..\Coordination\Aggregator.Coordination.Core\Aggregator.Coordination.Core.csproj" />
+    <ProjectReference Include="..\Ingestion\Aggregator.Ingestion.Core\Aggregator.Ingestion.Core.csproj" />
+    <ProjectReference Include="..\Modules\Ticks\Aggregator.Modules.Ticks.Contracts\Aggregator.Modules.Ticks.Contracts.csproj" />
+    <ProjectReference Include="..\Modules\Ticks\Aggregator.Modules.Ticks.AtomicBatch\Aggregator.Modules.Ticks.AtomicBatch.csproj" />
+    <ProjectReference Include="..\Modules\Ticks\Aggregator.Modules.Ticks.BatchWithStatus\Aggregator.Modules.Ticks.BatchWithStatus.csproj" />
+    <ProjectReference Include="..\Modules\Ticks\Aggregator.Modules.Ticks.Staged\Aggregator.Modules.Ticks.Staged.csproj" />
+    <PackageReference Include="Npgsql" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Aggregator.IntegrationTests" />
+  </ItemGroup>
+</Project>

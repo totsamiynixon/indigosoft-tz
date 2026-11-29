@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\Aggregator.Modules.Ticks.Staged.Contracts\Aggregator.Modules.Ticks.Staged.Contracts.csproj" />
+    <ProjectReference Include="..\Aggregator.Modules.Ticks.Postgres\Aggregator.Modules.Ticks.Postgres.csproj" />
+  </ItemGroup>
+</Project>

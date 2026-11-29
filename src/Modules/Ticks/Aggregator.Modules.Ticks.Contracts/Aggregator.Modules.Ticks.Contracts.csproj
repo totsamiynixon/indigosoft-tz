@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\Aggregator.Core\Aggregator.Core.csproj" />
+  </ItemGroup>
+</Project>

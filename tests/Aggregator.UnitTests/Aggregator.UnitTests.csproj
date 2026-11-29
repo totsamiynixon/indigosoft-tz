@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <Using Include="Xunit" />
+    <ProjectReference Include="..\..\src\Ingestion\Aggregator.Ingestion.Writing\Aggregator.Ingestion.Writing.csproj" />
+    <ProjectReference Include="..\..\src\Ingestion\Aggregator.Ingestion.Reading\Aggregator.Ingestion.Reading.csproj" />
+    <ProjectReference Include="..\..\src\Coordination\Aggregator.Coordination.Postgres\Aggregator.Coordination.Postgres.csproj" />
+    <ProjectReference Include="..\..\src\Coordination\Aggregator.Coordination.InProcess\Aggregator.Coordination.InProcess.csproj" />
+    <ProjectReference Include="..\..\src\Aggregator.Core\Aggregator.Core.csproj" />
+    <ProjectReference Include="..\..\src\Integrations\Aggregator.Integrations.Core\Aggregator.Integrations.Core.csproj" />
+    <ProjectReference Include="..\..\src\Integrations\Aggregator.Integrations.Alpha\Aggregator.Integrations.Alpha.csproj" />
+    <ProjectReference Include="..\..\src\Integrations\Aggregator.Integrations.Deribit\Aggregator.Integrations.Deribit.csproj" />
+    <ProjectReference Include="..\..\src\Integrations\Aggregator.Integrations.Gamma\Aggregator.Integrations.Gamma.csproj" />
+    <ProjectReference Include="..\..\src\Coordination\Aggregator.Coordination.Core\Aggregator.Coordination.Core.csproj" />
+    <ProjectReference Include="..\..\src\Ingestion\Aggregator.Ingestion.Core\Aggregator.Ingestion.Core.csproj" />
+    <PackageReference Include="xunit.v3" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="AwesomeAssertions" />
+    <PackageReference Include="NSubstitute" />
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+    <PackageReference Include="Microsoft.Extensions.Diagnostics.Testing" />
+  </ItemGroup>
+</Project>

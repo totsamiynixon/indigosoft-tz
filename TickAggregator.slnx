@@ -1,4 +1,44 @@
 <Solution>
-  <Project Path="src/Simulator/Simulator.csproj" />
-  <Project Path="tests/Simulator.Tests/Simulator.Tests.csproj" />
+  <Folder Name="/src/">
+    <Project Path="src/Aggregator/Aggregator.csproj" />
+    <Project Path="src/Aggregator.Core/Aggregator.Core.csproj" />
+    <Project Path="src/Simulator/Simulator.csproj" />
+  </Folder>
+  <Folder Name="/src/Coordination/">
+    <Project Path="src/Coordination/Aggregator.Coordination.Core/Aggregator.Coordination.Core.csproj" />
+    <Project Path="src/Coordination/Aggregator.Coordination.InProcess/Aggregator.Coordination.InProcess.csproj" />
+    <Project Path="src/Coordination/Aggregator.Coordination.Postgres/Aggregator.Coordination.Postgres.csproj" />
+  </Folder>
+  <Folder Name="/src/Ingestion/">
+    <Project Path="src/Ingestion/Aggregator.Ingestion.Core/Aggregator.Ingestion.Core.csproj" />
+    <Project Path="src/Ingestion/Aggregator.Ingestion.Reading/Aggregator.Ingestion.Reading.csproj" />
+    <Project Path="src/Ingestion/Aggregator.Ingestion.Writing/Aggregator.Ingestion.Writing.csproj" />
+  </Folder>
+  <Folder Name="/src/Integrations/">
+    <Project Path="src/Integrations/Aggregator.Integrations.Alpha/Aggregator.Integrations.Alpha.csproj" />
+    <Project Path="src/Integrations/Aggregator.Integrations.Deribit/Aggregator.Integrations.Deribit.csproj" />
+    <Project Path="src/Integrations/Aggregator.Integrations.Core/Aggregator.Integrations.Core.csproj" />
+    <Project Path="src/Integrations/Aggregator.Integrations.Gamma/Aggregator.Integrations.Gamma.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/Ticks/">
+    <Project Path="src/Modules/Ticks/Aggregator.Modules.Ticks.Postgres/Aggregator.Modules.Ticks.Postgres.csproj" />
+    <Project Path="src/Modules/Ticks/Aggregator.Modules.Ticks.Contracts/Aggregator.Modules.Ticks.Contracts.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/Ticks/AtomicBatch/">
+    <Project Path="src/Modules/Ticks/Aggregator.Modules.Ticks.AtomicBatch.Contracts/Aggregator.Modules.Ticks.AtomicBatch.Contracts.csproj" />
+    <Project Path="src/Modules/Ticks/Aggregator.Modules.Ticks.AtomicBatch/Aggregator.Modules.Ticks.AtomicBatch.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/Ticks/BatchWithStatus/">
+    <Project Path="src/Modules/Ticks/Aggregator.Modules.Ticks.BatchWithStatus.Contracts/Aggregator.Modules.Ticks.BatchWithStatus.Contracts.csproj" />
+    <Project Path="src/Modules/Ticks/Aggregator.Modules.Ticks.BatchWithStatus/Aggregator.Modules.Ticks.BatchWithStatus.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/Ticks/Staged/">
+    <Project Path="src/Modules/Ticks/Aggregator.Modules.Ticks.Staged.Contracts/Aggregator.Modules.Ticks.Staged.Contracts.csproj" />
+    <Project Path="src/Modules/Ticks/Aggregator.Modules.Ticks.Staged/Aggregator.Modules.Ticks.Staged.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Aggregator.UnitTests/Aggregator.UnitTests.csproj" />
+    <Project Path="tests/Aggregator.IntegrationTests/Aggregator.IntegrationTests.csproj" />
+    <Project Path="tests/Simulator.Tests/Simulator.Tests.csproj" />
+  </Folder>
 </Solution>

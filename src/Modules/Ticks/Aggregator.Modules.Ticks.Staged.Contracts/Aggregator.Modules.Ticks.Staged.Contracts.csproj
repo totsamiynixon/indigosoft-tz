@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\Aggregator.Modules.Ticks.Contracts\Aggregator.Modules.Ticks.Contracts.csproj" />
+  </ItemGroup>
+</Project>

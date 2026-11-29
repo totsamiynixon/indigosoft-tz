@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/Aggregator/Aggregator.csproj" />
+    <ProjectReference Include="../../src/Simulator/Simulator.csproj" />
+    <ProjectReference Include="..\..\src\Ingestion\Aggregator.Ingestion.Writing\Aggregator.Ingestion.Writing.csproj" />
+    <ProjectReference Include="..\..\src\Ingestion\Aggregator.Ingestion.Reading\Aggregator.Ingestion.Reading.csproj" />
+    <ProjectReference Include="..\..\src\Coordination\Aggregator.Coordination.Postgres\Aggregator.Coordination.Postgres.csproj" />
+    <ProjectReference Include="..\..\src\Coordination\Aggregator.Coordination.InProcess\Aggregator.Coordination.InProcess.csproj" />
+    <ProjectReference Include="..\..\src\Aggregator.Core\Aggregator.Core.csproj" />
+    <ProjectReference Include="..\..\src\Coordination\Aggregator.Coordination.Core\Aggregator.Coordination.Core.csproj" />
+    <ProjectReference Include="..\..\src\Ingestion\Aggregator.Ingestion.Core\Aggregator.Ingestion.Core.csproj" />
+    <PackageReference Include="xunit.v3" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="AwesomeAssertions" />
+    <PackageReference Include="NSubstitute" />
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+    <PackageReference Include="Microsoft.Extensions.Diagnostics.Testing" />
+    <PackageReference Include="Testcontainers.PostgreSql" />
+    <PackageReference Include="Respawn" />
+    <PackageReference Include="Npgsql" />
+    <PackageReference Include="Microsoft.Extensions.Hosting" />
+  </ItemGroup>
+</Project>
