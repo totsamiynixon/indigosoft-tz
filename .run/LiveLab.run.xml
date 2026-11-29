@@ -1,0 +1,8 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="LiveLab" type="DotNetProject" factoryName=".NET Project">
+    <option name="PROJECT_PATH" value="$PROJECT_DIR$/lab/LiveLab/LiveLab.csproj" />
+    <method v="2">
+      <option name="Build" />
+    </method>
+  </configuration>
+</component>

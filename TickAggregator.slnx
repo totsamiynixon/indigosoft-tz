@@ -1,4 +1,5 @@
 <Solution>
+  <Project Path="lab/LiveLab/LiveLab.csproj" />
   <Folder Name="/src/">
     <Project Path="src/Aggregator/Aggregator.csproj" />
     <Project Path="src/Aggregator.Core/Aggregator.Core.csproj" />

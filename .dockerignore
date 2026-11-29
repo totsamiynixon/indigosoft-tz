@@ -4,5 +4,6 @@
 !global.json
 !src/
 !src/**
+!tests/Aggregator.IntegrationTests/Exchanges/BinanceCrashRecoveryTests.cs
 **/bin/
 **/obj/

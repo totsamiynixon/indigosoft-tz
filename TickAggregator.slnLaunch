@@ -1,0 +1,8 @@
+[
+  {
+    "Name": "LiveLab",
+    "Projects": [
+      { "Path": "lab\\LiveLab\\LiveLab.csproj", "Action": "Start" }
+    ]
+  }
+]

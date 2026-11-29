@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Стенд агрегатора</title>
+<style>
+:root{font:16px/1.5 Inter,"Segoe UI",Arial,sans-serif;color:#172431;background:#f4f6f8;--line:#dbe1e5;--muted:#526575;--blue:#364ed5;--navy:#101f31;--mint:#89e8cc;--amber:#ffc673;--red:#ff9498;--mono:"IBM Plex Mono",Consolas,monospace}
+*{box-sizing:border-box}body{margin:0}button,input,select{font:inherit}button,select,input[type=range],input[type=checkbox]{cursor:pointer}button{color:inherit}button:focus-visible,select:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:3px solid #7089ff;outline-offset:3px}.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:currentColor;margin-right:7px}
+main{max-width:1528px;margin:auto;padding:26px 24px 40px}.heading,.tools,.panel-head,.transport,.strip,.log-row{display:flex;align-items:center;gap:12px}.heading{justify-content:space-between;flex-wrap:wrap;margin-bottom:20px}h1,h2,h3,p{margin:0}h1{font-size:clamp(28px,3vw,40px);letter-spacing:-1.7px;line-height:1.15}h2{font-size:19px;letter-spacing:-.5px}h3{font-size:16px}.tools label,.minor,.sub{color:var(--muted);font-size:14px}.tools button,.tools select,.transport button,.transport select,.action{background:white;border:1px solid #cbd3da;border-radius:7px;padding:7px 10px;font-size:14px;min-height:36px}.tools button:hover,.transport button:hover,.action:hover{background:#eef2f7}select{max-width:100%}.layout{display:grid;grid-template-columns:minmax(0,2.65fr) minmax(260px,1fr);gap:16px;align-items:start}.panel{background:white;border:1px solid var(--line);border-radius:13px;overflow:hidden}.panel-head{justify-content:space-between;padding:16px 19px;border-bottom:1px solid var(--line)}.board{background:var(--navy);color:#edf4fb;border:1px solid #243548}.board .panel-head{border-color:#2e4050}.board .minor{color:#b6c7d2}.board-core{background-color:#122236;background-image:radial-gradient(#344658 1px,transparent 1px);background-size:15px 15px;overflow:auto}.map{display:block;width:100%;min-width:620px;height:auto}.link{fill:none;stroke:#60758a;stroke-width:2}.link.active{stroke:#83d8c0}.link.warn{stroke:#e1af6a}.node{cursor:pointer}.node rect{fill:#1b3044;stroke:#516477;stroke-width:1.2}.node:hover rect,.node:focus-visible rect{stroke:#edf6fc}.node.selected rect{stroke:#a7b9ff;stroke-width:2.5}.node .glyph{color:#a0b4cc}.node.selected .glyph{color:#bdc8ff}.node text{fill:#eff4fa;font:600 16px "Segoe UI",sans-serif}.node .detail{fill:#b8cbd9;font:14px var(--mono)}.board-foot{border-top:1px solid #304151;padding:10px 19px;display:flex;gap:20px;flex-wrap:wrap;color:#d4dfe9;font-size:13px}.strip{margin-bottom:16px;display:grid;grid-template-columns:repeat(4,1fr);gap:0}.metric{padding:12px 20px;border-right:1px solid var(--line)}.metric:last-child{border:0}.metric span{display:block;font-size:14px;color:var(--muted)}.metric strong{font:600 27px/1.35 var(--mono);letter-spacing:-1px}.metric.loss strong{color:#a13c43}.inspect-body{padding:18px;display:grid;gap:16px}.component-name{display:flex;align-items:center;gap:10px;font-size:21px;letter-spacing:-.5px}.iconbox{padding:7px;background:#edf0fd;border-radius:8px;color:#4d60b6;display:inline-flex}.icon{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.status{font:13px var(--mono);color:#4f6575}.fact,.control{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:14px}.fact b,output{font-family:var(--mono)}.controls{display:grid;gap:14px;border-top:1px solid var(--line);padding-top:15px}.toggle{appearance:none;width:35px;height:20px;flex:none;background:#bbc7ce;border-radius:20px;position:relative}.toggle:after{content:"";position:absolute;left:3px;top:3px;width:14px;height:14px;border-radius:100%;background:white}.toggle:checked{background:var(--blue)}.toggle:checked:after{left:18px}.controls input[type=range]{width:100%;accent-color:var(--blue)}.control select{border:1px solid #cad1da;border-radius:5px;padding:4px}.sub{line-height:1.45}.timeline,.journal{margin-top:16px}.clock{font:600 17px var(--mono);color:var(--blue)}.transport{padding:12px 18px;flex-wrap:wrap}.transport .primary{background:var(--blue);color:white;border-color:var(--blue);min-width:100px}.transport .primary:hover{background:#293eaf}.transport button:disabled{opacity:.45;cursor:default}.transport .speed{margin-left:auto}.tracks{padding:0 18px 16px;display:grid;gap:6px}.track,.scrubrow{display:grid;grid-template-columns:112px minmax(0,1fr);align-items:center;gap:12px}.track>span,.scrubrow>span{font-size:13px;color:var(--muted)}.lane{height:16px;display:flex;background:#eef1f4;position:relative;overflow:hidden;border-radius:3px}.cell{flex:1;border-right:1px solid #fff5}.marker{position:absolute;background:#2836b0;width:2px;height:100%;top:0;pointer-events:none}.scrubrow input{width:100%;margin:3px 0;accent-color:var(--blue)}.ticks{margin-left:124px;display:flex;justify-content:space-between;font:12px var(--mono);color:#617281}.journal details{border-top:1px solid var(--line)}.journal summary{cursor:pointer;padding:10px 18px;font-size:14px;color:var(--blue)}.log-row{padding:8px 18px;border-bottom:1px solid #edf0f3;align-items:baseline;font-size:14px}.log-row time{color:#687b8a;font:13px var(--mono)}.tag{min-width:94px;font:12px var(--mono);color:#425974}.journal .minor{font-family:var(--mono)}.sr{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}svg.library{position:absolute;width:0;height:0;overflow:hidden}.pulse{fill:var(--mint);pointer-events:none}.swatch{display:inline-block;width:12px;height:8px;border-radius:2px;margin-right:5px}
+@media(max-width:940px){.layout{grid-template-columns:minmax(0,1fr)}.inspect-body{grid-template-columns:1fr 1fr;align-items:start}.controls{grid-column:2;grid-row:1/span 5;padding:0 0 0 18px;border:0;border-left:1px solid var(--line)}}
+@media(max-width:620px){main{padding:18px 10px}.heading{gap:14px}.tools{flex-wrap:wrap;gap:6px}.tools label{display:none}.strip{grid-template-columns:1fr 1fr}.metric{padding:8px 12px}.metric:nth-child(2){border-right:0}.metric:nth-child(-n+2){border-bottom:1px solid var(--line)}.panel-head{padding:13px}.track,.scrubrow{grid-template-columns:79px 1fr;gap:5px}.ticks{margin-left:84px}.inspect-body{display:grid;grid-template-columns:1fr}.controls{grid-column:auto;grid-row:auto;border-left:0;border-top:1px solid var(--line);padding:12px 0 0}.transport{gap:6px;padding:10px}.log-row{gap:7px;padding:8px 10px}.tag{min-width:72px}}
+.packet{pointer-events:none}.packet rect{fill:var(--packet-color);stroke:#0c192b;stroke-width:2}.packet text{fill:#0e2033;font:700 13px var(--mono);text-anchor:middle;dominant-baseline:central}.packet circle{fill:var(--packet-color);opacity:.65}.link.rollback{stroke:#ee979c}.board-flow{min-height:44px;padding:8px 18px;border-top:1px solid #304151;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.transfer{padding:2px 7px;color:var(--packet-color);border:1px solid #405363;border-radius:4px;font:13px/1.5 var(--mono)}
+.topology{margin:12px 0 16px;display:grid;grid-template-columns:1fr 1.35fr 1fr 1.35fr;gap:1px;background:var(--line)}.setting{padding:12px 16px;background:white}.setting h3{margin-bottom:6px}.setting label{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:14px}.setting select,.trace select{border:1px solid #cbd3da;background:white;color:inherit;border-radius:5px;padding:4px}.setting small{color:var(--muted)}.map{min-width:730px}.zone rect{fill:#193246;fill-opacity:.45;stroke:#507285;stroke-dasharray:4 4}.zone text{fill:#c2d8e4;font:600 15px "Segoe UI",sans-serif}.zone.off rect{fill:#602e38;stroke:#e1808a}.trace{margin-top:16px}.trace-grid{display:grid;grid-template-columns:1.25fr 1fr}.trace-grid>div{padding:15px 18px}.trace-grid>div+div{border-left:1px solid var(--line)}.trace h3{margin-bottom:6px}.messages{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.message{padding:3px 8px;background:#e1f5ee;color:#155a47;border-radius:5px;font:13px/1.6 var(--mono)}.message.broken{background:#ffe9ea;color:#922735}.db-line{display:grid;grid-template-columns:94px 1fr;gap:7px;font-size:14px;margin-top:6px}.db-line b{color:#42566d}.trace button,.board-flow button{cursor:pointer}.board-flow button{background:transparent}.board-flow{min-height:48px}.node text.detail{font-size:13px}
+@media(max-width:800px){.topology{grid-template-columns:1fr 1fr}.trace-grid{grid-template-columns:1fr}.trace-grid>div+div{border-left:0;border-top:1px solid var(--line)}}@media(max-width:520px){.setting{padding:8px}.trace .panel-head{flex-wrap:wrap}}
+.market{margin-top:16px}.market .panel-head{flex-wrap:wrap}.market select{background:white;border:1px solid #cbd3da;border-radius:5px;padding:4px 8px}.market-plot{overflow-x:auto;padding:4px 12px 0}.market svg{width:100%;min-width:640px;display:block;max-height:280px}.market svg text{font:13px "Segoe UI",sans-serif;fill:#42586a}.market svg .chart-name{font-weight:650;fill:#172431}.market-foot{display:flex;gap:14px;align-items:center;flex-wrap:wrap;padding:8px 18px;color:var(--muted);font-size:13px}.market-detail{padding:8px 18px;border-top:1px solid var(--line);color:#34485c;font:14px/1.65 var(--mono)}.market-line{fill:none;stroke-width:1.7;vector-effect:non-scaling-stroke;stroke-linejoin:round}.market svg:focus-visible{outline-offset:-3px}
+.zone[data-node],.net{cursor:pointer}.zone[data-node]:hover>rect,.zone.selected>rect{stroke:#b3c6ff}.net rect{fill:#18293a;stroke:var(--net-color);stroke-width:1.4}.net.selected rect{stroke-width:3}.net text{fill:var(--net-color);font:600 14px var(--mono);text-anchor:middle}.net:hover rect{fill:#28394f}.frames{margin-top:16px}.frame-grid{display:grid;grid-template-columns:minmax(240px,.8fr) minmax(0,1.5fr)}.frame-list{max-height:260px;overflow:auto;border-right:1px solid var(--line)}.frame-list button{display:flex;align-items:center;justify-content:space-between;text-align:left;width:100%;padding:7px 14px;background:white;border:0;border-bottom:1px solid #e6eaed}.frame-list button[aria-pressed=true]{background:#edf1fe;color:#273eaa}.frame-list small{color:var(--muted)}.payload{padding:12px 16px;min-width:0}.payload pre{background:#162536;color:#d9f4ec;padding:12px;border-radius:6px;max-height:200px;overflow:auto;font:14px/1.45 var(--mono)}.message{border:0;cursor:pointer}.setting{padding:10px 0 0}.board-flow .transfer:hover{border-color:currentColor}@media(max-width:640px){.frame-grid{grid-template-columns:1fr}.frame-list{max-height:150px}.payload{padding:10px}}
+.tx-head{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.tx-flow{display:flex;gap:20px;padding:16px 18px;border-bottom:1px solid var(--line);background:#f8fafc}.tx{flex:1;min-width:0;border:1px solid #c8d2dd;border-radius:9px;background:white;position:relative;overflow-wrap:anywhere}.tx+.tx:before{content:"→";position:absolute;left:-18px;top:44%;color:#6b7c91}.tx.active{border:2px solid #6576df}.tx.ok{border-color:#74b99f}.tx strong,.tx small{display:block;padding:7px 12px}.tx strong{font:600 15px var(--mono);background:#f2f4fa;border-radius:8px 8px 0 0}.tx-tables{display:flex;gap:8px;flex-wrap:wrap;padding:10px}.tx-table{flex:1;min-width:120px;border-left:3px solid #7f8ec5;padding:4px 8px;background:#f1f5f8;font-size:13px}.tx-table code{display:block;font-weight:700}.tx.ok small{color:#185e4b}.tx.active small{color:#3447ac}.sql-rows{border-collapse:collapse;width:100%;font-size:13px;margin-top:8px}.sql-rows td,.sql-rows th{text-align:left;border-bottom:1px solid var(--line);padding:2px 5px}.sql-rows td:nth-child(2){font-family:var(--mono)}.sql-rows tr.bad td{color:#923843}.tx-legend{padding:8px 18px;color:var(--muted);border-bottom:1px solid var(--line);font-size:14px}.trace .panel-head{flex-wrap:wrap}@media(max-width:800px){.tx-flow{flex-direction:column;gap:12px}.tx+.tx:before{display:none}}
+.physical{cursor:pointer}.physical text{font:13px var(--mono);fill:#e5edf3}.physical rect{fill:#1b3444;stroke:#638492}.physical.selected rect,.physical:hover rect{stroke:#c0caff;stroke-width:2}.physical.writing rect{fill:#574527;stroke:#f1c27c}.physical.changed rect{fill:#174d43;stroke:#89e8cc}.tools{flex-wrap:wrap}
+.timeline{margin:0 0 16px}.layout{grid-template-areas:"map inspector" "price price"}.layout>.board{grid-area:map}.layout>aside{grid-area:inspector}.layout>.market{grid-area:price;margin:0}@media(max-width:940px){.layout{grid-template-areas:"map" "price" "inspector"}}
+#sequenceTrace {
+  padding: 14px 18px;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.seq-status { display: flex; flex-wrap: wrap; gap: 8px 28px; }
+.seq-status > span { display: flex; align-items: baseline; gap: 8px; }
+.seq-status + .gap-row { margin-top: 12px; }
+.gap-row {
+  display: grid;
+  grid-template-columns: minmax(9em,max-content) 5em 16em auto;
+  align-items: center;
+  justify-items: start;
+  gap: 6px 16px;
+  border-top: 1px solid var(--line);
+  padding: 9px 0;
+}
+.gap-row:last-child { padding-bottom: 0; }
+.gap-state,.gap-commit { font: inherit; border: 0; border-radius: 5px; padding: 4px 8px; }
+.gap-state.stopped { background: #f4e7cf; color: #714c19; }
+.gap-state.closed { background: #d5eee4; color: #175143; }
+.gap-state.waiting { background: #e5edf5; color: #344f65; }
+.gap-commit { background: transparent; text-decoration: underline; }
+@media(max-width:620px) {
+  .seq-status { display: grid; }
+  .seq-status > span { justify-content: space-between; }
+  .gap-row { grid-template-columns: minmax(0,1fr) auto; gap: 8px 12px; }
+  .gap-row > :nth-child(even) { justify-self: end; }
+  .gap-commit { padding-inline: 0; }
+}
+</style>
+<svg class="library" aria-hidden="true"><defs>
+<marker id="flow-end" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#b0c6d3"/></marker>
+<symbol id="writer" viewBox="0 0 24 24"><path d="m5 16 1-4L16 2l4 4-10 10-5 1Zm9-12 4 4M4 21h16"/></symbol>
+<symbol id="exchange" viewBox="0 0 24 24"><path d="M3 18h18M4 14l5-6 4 3 7-7M16 4h4v4"/></symbol>
+<symbol id="queue" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="4" rx="1"/><rect x="3" y="10" width="18" height="4" rx="1"/><rect x="3" y="16" width="18" height="4" rx="1"/></symbol>
+<symbol id="batch" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5M3 16l9 5 9-5"/></symbol>
+<symbol id="db" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v13c0 4 16 4 16 0V5M4 11c0 4 16 4 16 0"/></symbol>
+<symbol id="disk" viewBox="0 0 24 24"><path d="m6 4-4 11v4h20v-4L18 4H6Zm-4 11h20M6 17h2"/></symbol>
+</defs></svg>
+<main><div class="heading"><h1>Стенд агрегатора</h1><div class="tools"><label for="provider">Биржа</label><select id="provider"><option value="alpha">Alpha · Binance</option><option value="deribit" selected>Deribit · BTC-PERPETUAL</option><option value="gamma">Gamma · Kraken</option></select><label for="scenario">Запись</label><select id="scenario" aria-label="Вариант записи"><option value="separate">1 батч-команда · 3 таблицы</option><option value="unified">1 батч-команда · 2 таблицы и статус</option><option value="staged">3 отдельные команды · 3 коммита</option></select><button id="reset" title="Восстановить исходную запись сценария">Сбросить</button></div></div>
+<section class="panel strip" aria-label="Итоги на выбранный момент"><div class="metric"><span>Создано биржей</span><strong id="created"></strong></div><div class="metric"><span>Записано в БД</span><strong id="written"></strong></div><div class="metric"><span>В карантине</span><strong id="rejected"></strong></div><div class="metric loss"><span>Потеряно</span><strong id="lost"></strong></div></section>
+<section class="panel timeline"><div class="panel-head"><h2>Шкала времени</h2><span id="clock" class="clock"></span></div><div class="transport"><button id="play" class="primary"></button><span id="playstate" class="minor"></span><select id="speed" class="speed" aria-label="Скорость воспроизведения"><option value="0.25">0,25×</option><option value="0.5" selected>0,5×</option><option value="1">1×</option><option value="2">2×</option><option value="4">4×</option></select></div>
+<div class="tracks"><div class="track"><span>Сеть биржи</span><div class="lane" id="wsLane"></div></div><div class="track"><span>Приложение</span><div class="lane" id="appLane"></div></div><div class="track"><span>Сеть БД</span><div class="lane" id="sqlLane"></div></div><div class="track"><span>PostgreSQL</span><div class="lane" id="dbLane"></div></div><div class="track"><span>Дисковый буфер</span><div class="lane" id="diskFullLane"></div></div><div class="scrubrow"><span>Курсор времени</span><input type="range" min="0" step="1" id="slider" aria-label="Момент записи"></div><div id="ticks" class="ticks"></div></div><div id="sequenceTrace" hidden></div></section>
+<div class="layout"><section class="panel board"><div class="panel-head"><h2>Карта потока</h2><span class="minor" id="sourceName"></span></div><div class="board-core"><svg id="map" class="map" viewBox="0 0 923 376" aria-label="Компоненты конвейера. Выберите компонент для настройки."></svg></div><div class="board-flow" id="transfers" aria-label="Передачи за выбранную секунду"></div><div class="board-foot"><span><i class="dot" style="color:var(--mint)"></i>В работе</span><span><i class="dot" style="color:var(--amber)"></i>Ожидание</span><span><i class="dot" style="color:var(--red)"></i>Сбой</span></div></section>
+<aside class="panel"><div class="panel-head"><h2>Инспектор</h2><span class="minor">Компонент</span></div><div id="inspector" class="inspect-body"></div></aside>
+<section class="panel market"><div class="panel-head"><h2 id="priceTitle">Цена сделки</h2><label class="minor">Ось времени <select id="chartMode"><option value="trade">По времени сделки</option><option value="arrival">По времени появления</option></select></label></div>
+<div class="market-plot"><svg id="prices" viewBox="0 0 980 245" tabindex="0" role="img" aria-label="Цены на бирже, в приложении и в базе. Стрелки влево и вправо выбирают сделку."></svg></div>
+<div class="market-foot" id="chartLegend"></div><div id="marketDetail" class="market-detail"></div></section>
+</div>
+<section class="panel trace"><div class="panel-head"><h2>Запись батча в PostgreSQL</h2><div class="tx-head"><select id="batchPick" aria-label="Выбрать батч"></select></div></div><div id="txLegend" class="tx-legend"></div><div id="txFlow" class="tx-flow"></div><div class="trace-grid"><div id="batchContents"></div><div id="batchWrites"></div></div></section>
+<section class="panel frames" id="framesPanel"><div class="panel-head"><h2>Сообщения биржи</h2><span class="minor" id="framesCount"></span></div><div class="frame-grid"><div id="frameList" class="frame-list" aria-label="Сообщения до выбранного момента"></div><div id="frameBody" class="payload"></div></div></section>
+<section class="panel journal"><div class="panel-head"><h2>Журнал событий</h2><span class="minor" id="eventCount"></span></div><div id="log"></div><details><summary>Все события до курсора</summary><div id="fullLog"></div></details></section></main>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const fmt = t => String(Math.floor(t/60)).padStart(2,"0")+":"+String(t%60).padStart(2,"0");
+const names = {api:"Backfill API",exchange:"Биржа",app:"Приложение",ws:"Биржа ↔ приложение",sql:"Приложение ↔ БД",queue:"RAM-очередь",batch:"Сборщик",writer:"Писатель",db:"PostgreSQL",disk:"Дисковый буфер"};
+const colors = {ok:"#89e8cc",wait:"#ffc673",bad:"#ff9498"};
+let provider="deribit", selected="db", phase=1, packets=[];
+const reducedMotion=matchMedia("(prefers-reduced-motion: reduce)");
+function currency(){return provider==="alpha"?"USDT":"USD"}
+const routes = {
+ httpGet:{path:"M259 146V233Q259 243 249 243H194",start:0,end:.48,color:"#bda7fa"},
+ httpReply:{path:"M194 266H325Q335 266 335 256V146",start:.48,end:1,color:"#85cbff"},
+ wire:{path:"M120 72V48Q120 36 132 36H283Q295 36 295 48V72",start:0,end:.49,color:"#8ce9d0"},
+ recovery:{path:"M109 146V161Q109 172 120 172H282Q294 172 294 161V146",start:0,end:.46,color:"#93bbff"},
+ assemble:{path:"M330 72V48Q330 36 342 36H485Q497 36 497 48V72",start:.10,end:.34,color:"#aebcff"},
+ handoff:{path:"M520 146V171",start:.34,end:.58,color:"#aebcff"},
+ commit:{path:"M604 206H619Q627 206 627 198V118Q627 108 637 108H651",start:.58,end:1,color:"#8ce9d0"},
+ spill:{path:"M483 245V270",start:.52,end:1,color:"#ffca83"},
+ drain:{path:"M557 270V245",start:0,end:.55,color:"#92ccff"}
+};
+const locations={api:[26,228],exchange:[26,72],queue:[231,72],batch:[436,72],writer:[436,171],db:[651,72],disk:[436,270]};
+function paintPackets(){
+ for(const packet of packets){
+   const {route,group,path,length}=packet;
+   const position=reducedMotion.matches ? packet.still : (phase-packet.start)/(packet.end-packet.start);
+   group.style.visibility=position>=0 && position<=1?"visible":"hidden";
+   if(position<0 || position>1)continue;
+   const point=path.getPointAtLength(length*position);
+   group.setAttribute("transform","translate("+point.x+" "+point.y+")");
+ }
+}
+function drawFlowMap(s,detail,status,tables,httpText){
+ const paths=Object.entries(routes).map(([key,route])=>{
+   const active=s.moved.some(move=>move.route===key);
+   if(!active && key==="recovery")return "";
+   const link=key==="wire"||key==="recovery"?"ws":key==="commit"?"sql":null;
+   const broken=link&&!s[link]||key==="spill"&&s.diskFull,slow=link&&s[link+"Delay"]>0;
+   const stroke=broken?colors.bad:slow?colors.wait:active?route.color:"#60758a";
+   return '<path id="path-'+key+'" class="link" marker-end="url(#flow-end)" style="stroke:'+stroke+(broken?';stroke-dasharray:5 5':'')+'" d="'+route.path+'"/>';
+ }).join("");
+ const nodes=Object.entries(locations).map(([id,[x,y]])=>{
+   const low=id==="disk",height=low?52:74;
+   return '<g role="button" aria-pressed="'+(id===selected)+'" aria-label="'+names[id]+', '+detail[id]+'" tabindex="0" data-node="'+id+'" class="node '+(id===selected?"selected":"")+'" transform="translate('+x+' '+y+')"><rect width="168" height="'+height+'" rx="9"/><svg x="12" y="'+(low?7:13)+'" width="21" height="21" class="icon glyph"><use href="#'+(id==="api"?"exchange":id)+'"/></svg><text x="40" y="'+(low?22:29)+'">'+names[id]+'</text><circle cx="18" cy="'+(height-16)+'" r="4" fill="'+colors[status[id]]+'"/><text class="detail" x="31" y="'+(height-12)+'">'+detail[id]+'</text></g>';
+ }).join("");
+ const badges=s.moved.map(move=>{
+   const label=move.batchId?"B"+move.batchId:move.ids,w=label.length*8+14;
+   return '<g class="packet" aria-hidden="true" style="--packet-color:'+(move.bad?colors.bad:routes[move.route].color)+'"><rect x="'+(-w/2)+'" y="-10" width="'+w+'" height="20" rx="6"/><text>'+label+'</text></g>';
+ }).join("");
+ const zones=[[10,195,"exchange","Биржа",s.exchange??true],[213,409,"app","Приложение",s.app],[634,279,"db","База данных",s.db]].map(([x,w,id,title,on])=>'<g role="button" tabindex="0" aria-label="Настроить: '+title+'" data-node="'+id+'" class="zone '+(on?'':'off')+(selected===id?' selected':'')+'"><rect x="'+x+'" y="5" width="'+w+'" height="364" rx="9"/><text x="'+(x+12)+'" y="24">'+title+(on?' · вкл.':' · выкл.')+'</text></g>').join("");
+ const nets=[["ws",205,"WS",s.transit.length],["sql",632,"SQL",Number(!!s.flight && s.t<s.flight.arrival)]].map(([id,x,title,count])=>{
+   const delay=s[id+"Delay"],caption=title+" · "+(!s[id]?"разрыв":delay?delay+" с":"связь")+(count?" · "+count+" в пути":"");
+   const color=!s[id]?colors.bad:delay?colors.wait:colors.ok;
+   return '<g role="button" tabindex="0" data-node="'+id+'" aria-label="'+names[id]+', '+caption+'" class="net '+(selected===id?'selected':'')+'" style="--net-color:'+color+'"><rect x="'+(x-98)+'" y="38" width="196" height="28" rx="12"/><text x="'+x+'" y="57">'+caption+'</text></g>';
+ }).join("");
+ const counts=tables.map(({table,state,label},i)=>{
+   const id="table-"+table;
+   return '<g role="button" tabindex="0" aria-label="Таблица '+table+', '+label+'" data-node="'+id+'" class="physical '+state+(selected===id?' selected':'')+'" transform="translate(647 '+(200+i*39)+')"><rect width="254" height="32" rx="5"/><text x="10" y="21">'+table+'</text><text x="245" y="21" text-anchor="end">'+label+'</text></g>';
+ }).join("");
+ $("map").innerHTML=zones+'<g transform="translate(0 42)">'+paths+nodes+httpText+badges+'</g>'+counts+nets;
+ const groups=$("map").querySelectorAll(".packet");
+ const liveCount=s.moved.filter(m=>m.route==="wire").length;
+ let liveIndex=0;
+ packets=s.moved.map((move,i)=>{
+   const path=$("path-"+move.route),route=routes[move.route];
+   const individual=move.route==="wire",slot=individual?liveIndex++:0;
+   const start=individual ? .41*slot/Math.max(1,liveCount-1) : route.start;
+   return {start,end:individual?start+.25:route.end,still:individual?(slot+.5)/liveCount:.5,route,path,length:path.getTotalLength(),group:groups[i]};
+ });
+ paintPackets();
+ $("transfers").innerHTML=s.moved.map(move=>{
+   const caption=move.route.startsWith("http")?move.label:move.label+" "+(move.batchId?"B"+move.batchId:move.ids);
+   const style='class="transfer" style="--packet-color:'+(move.bad?colors.bad:routes[move.route].color)+'"';
+   const frameKey=move.frameKey;
+   return move.batchId?'<button '+style+' data-batch="'+move.batchId+'">'+caption+'</button>':'<button '+style+' data-frame="'+frameKey+'">'+caption+(move.bad?' ×':'')+'</button>';
+ }).join("") || '<span class="minor">Нет передач за эту секунду</span>';
+}
+let chartSelection=null,chartView=null;
+const chartTracks=[
+ {key:"time",name:"Биржа",color:"#316889"},
+ {key:"received",name:"Приложение",color:"#167665"},
+ {key:"stored",name:"PostgreSQL",color:"#4b55bb"}
+];
+const chartColors={wait:"#fff0ce",lost:"#ffc6c8",bad:"#e7daf7",late:"#cfece7"};
+function priceState(row,key){
+ if(key==="time")return null;
+ if(row.lost)return "lost";
+ if(row[key]===null)return "wait";
+ if(row.chartBad)return "bad";
+ return key==="received" && row.received-row.time>.1?"late":null;
+}
+function drawPriceChart(moment,rows){
+ const arrival=$("chartMode").value==="arrival";
+ const end=Math.max(10,moment),start=Math.max(0,end-40),left=135,right=959;
+ const x=t=>left+(t-start)/(end-start)*(right-left);
+ const visible=rows.filter(r=>r.time>=start || (arrival && (r.received>=start||r.stored>=start)));
+ const values=visible.map(r=>r.price),min=Math.floor((Math.min(...values,values.length?Infinity:65000)-4)/10)*10;
+ const max=Math.ceil((Math.max(...values,values.length?-Infinity:65000)+4)/10)*10;
+ const y=(price,i)=>24+i*70+(max-price)/(max-min)*45;
+ const plots=[];
+ for(const [i,track] of chartTracks.entries()){
+   const key=track.key,top=16+i*70;
+   plots.push('<text class="chart-name" x="5" y="'+(top+20)+'">'+track.name+'</text><text x="5" y="'+(top+39)+'">'+(key==="time"?"цена источника":key==="received"?"после доставки":"после коммита")+'</text><rect fill="#f6f8fa" x="'+left+'" y="'+top+'" width="'+(right-left)+'" height="58"/>');
+   if(!arrival && i){
+     for(const r of visible){
+       const state=priceState(r,key);
+       if(state)plots.push('<rect x="'+Math.max(left,x(r.time-.2))+'" y="'+top+'" width="'+(x(r.time)-Math.max(left,x(r.time-.2))+.1)+'" height="58" fill="'+chartColors[state]+'"/>');
+     }
+   }
+   let path="",previous=null,points="";
+   for(const r of visible){
+     if(r[key]===null || (i && r.chartBad))continue;
+     const t=arrival?r[key]:r.time;
+     if(t<start || t>end)continue;
+     const px=x(t).toFixed(2),py=y(r.price,i).toFixed(2);
+     const separate=!previous || r.id!==previous.id+1 || (arrival && r[key]-previous[key]>(key==="stored"?2.01:.5));
+     path+=(separate?"M":"L")+px+" "+py;
+     if(separate)points+='<circle r="1.7" cx="'+px+'" cy="'+py+'" fill="'+track.color+'"/>';
+     previous=r;
+   }
+   plots.push('<path class="market-line" stroke="'+track.color+'" d="'+path+'"/>'+points);
+ }
+ for(let i=0;i<=4;i++){
+   const t=start+(end-start)*i/4,px=x(t);
+   plots.push('<path stroke="#d0dbe3" stroke-dasharray="2 5" d="M'+px+' 16V214"/><text x="'+px+'" y="236" text-anchor="'+(i===0?"start":i===4?"end":"middle")+'">'+fmt(Math.round(t))+'</text>');
+ }
+ $("prices").innerHTML=plots.join("")+'<g id="priceMarkers"></g>';
+ $("chartLegend").innerHTML='<span>'+currency()+' · '+min.toLocaleString("ru")+'–'+max.toLocaleString("ru")+'</span>'+(arrival?'Кадр и коммит появляются на оси в момент доставки и записи.':Object.entries({wait:"Ожидается",late:"Доставлено позже",lost:"Потеряно",bad:"Битая цена"}).map(([k,label])=>'<span><i class="swatch" style="background:'+chartColors[k]+'"></i>'+label+'</span>').join(""));
+ chartView={rows,visible,x,y,arrival,start,end,left,right};
+ if(!visible.some(r=>r.id===chartSelection))chartSelection=null;
+ markPrice();
+}
+function markPrice(){
+ const {visible,x,y,arrival,start,end}=chartView;
+ const row=visible.find(r=>r.id===chartSelection)||visible.at(-1);
+ if(!row){$("marketDetail").textContent="Ожидание первой сделки";return}
+ const seconds=t=>Number(t.toFixed(2)).toLocaleString("ru")+" с";
+ const lag=row.received===null?"":", задержка "+seconds(row.received-row.time);
+ const app=row.received===null?(row.lost?"потеряна":"ожидает доставки"):seconds(row.received)+lag+(row.chartBad?", битая цена":"");
+ const db=row.lost?"сделка отсутствует":row.stored===null?"ожидает":seconds(row.stored)+(row.chartBad?" · карантин":" · тик");
+ $("marketDetail").textContent=(provider==="deribit"?"trade_seq ":"#")+row.id+" · "+row.price.toLocaleString("ru")+" "+currency()+" · биржа "+seconds(row.time)+" · приложение "+app+" · БД "+db+(row.batch?" · B"+row.batch:"");
+ $("priceMarkers").innerHTML=chartTracks.map(({key,color},i)=>{
+   const t=arrival?row[key]:row.time;
+   if(t===null || t<start || t>end)return "";
+   const px=x(t),top=16+i*70,point=row[key]!==null && (!i||!row.chartBad);
+   return '<path stroke="#536a78" stroke-dasharray="3 3" d="M'+px+' '+top+'v58"/>'+(point?'<circle cx="'+px+'" cy="'+y(row.price,i)+'" r="3.5" stroke="white" fill="'+color+'"/>':"");
+ }).join("");
+}
+function selectPrice(e){
+ if(!chartView)return;
+ const svg=$("prices"),point=new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse());
+ const {visible,x,y,arrival,left,right}=chartView;
+ if(point.x<left||point.x>right||!visible.length)return;
+ const i=Math.min(2,Math.max(0,Math.floor((point.y-16)/70))),key=chartTracks[i].key;
+ let best=null,distance=Infinity;
+ for(const row of visible){
+   const t=arrival?row[key]:row.time;
+   if(t===null)continue;
+   const d=Math.abs(x(t)-point.x)+(arrival?Math.abs(y(row.price,i)-point.y)*.02:0);
+   if(d<distance){best=row;distance=d}
+ }
+ if(best){chartSelection=best.id;markPrice()}
+}
+let frameSelection=null;
+ if(location.protocol==="file:")location.replace("http://127.0.0.1:8176/");
+ const css=document.createElement("link");css.rel="stylesheet";css.href="/viewer.css";document.head.append(css);
+ import("/viewer.js").then(({mount})=>mount({
+   map(view){provider=view.provider;selected=view.selected;drawFlowMap(view,view.detail,view.status,view.tables,view.httpText)},
+   animate(value){phase=value;paintPackets()},
+   chart(moment,rows){drawPriceChart(moment,rows)},
+   selectPrice,
+   format:fmt
+ })).catch(error=>{$("sourceName").textContent=error.message});
+</script>
+</html>

@@ -3,6 +3,7 @@ ARG APP
 WORKDIR /source
 COPY Directory.Build.props Directory.Packages.props global.json ./
 COPY src/ src/
+COPY tests/Aggregator.IntegrationTests/Exchanges/BinanceCrashRecoveryTests.cs tests/Aggregator.IntegrationTests/Exchanges/
 RUN dotnet publish src/${APP}/${APP}.csproj -c Release -o /publish
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0

@@ -19,5 +19,6 @@
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Aggregator.IntegrationTests" />
+    <EmbeddedResource Include="../../tests/Aggregator.IntegrationTests/Exchanges/BinanceCrashRecoveryTests.cs" LogicalName="binance-test.txt" />
   </ItemGroup>
 </Project>
