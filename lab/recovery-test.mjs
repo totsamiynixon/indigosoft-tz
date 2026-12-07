@@ -4,8 +4,13 @@ import { until,schemas } from './stand.mjs';
 
 // Drive the real WS link; acceptance requires an actual range reply, the same trade in a committed
 // batch and an independent read through PostgreSQL. No synthetic time or fixtures.
-export async function verifyRecovery(stand, recording) {
+export async function verifyWsRecovery(stand, recording) {
   const schema=schemas[stand.variant], provider='deribit-btc-perpetual';
+  const ws = stand.links.deribit.state;
+  if (!ws.online || !stand.links['deribit-rest'].state.online || !stand.links.db.state.online ||
+      !stand.dbRunning || !stand.children.has('aggregator') || !stand.children.has('deribit'))
+    throw Error('Для проверки включите Deribit, агрегатор, PostgreSQL и их соединения.');
+  const originalDelay = ws.delay;
   const checkpoint=async()=>Number(await stand.sql("select seq from "+schema+".provider_checkpoints where provider_id='deribit-btc-perpetual'"));
   const before=await until(async()=>await checkpoint()||false);
   const offset=recording.refresh().length;
@@ -15,7 +20,7 @@ export async function verifyRecovery(stand, recording) {
   let row, reconnectedAt;
   try {
     await sleep(3500);
-  } finally { reconnectedAt=Date.now(); await stand.control({action:'link',target:'deribit',value:0}); }
+  } finally { reconnectedAt=Date.now(); await stand.control({action:'link',target:'deribit',value:originalDelay}); }
   const confirmed=await until(async()=>{
     const events=recording.refresh().slice(offset);
     const replies=events.filter(e=>e.kind==='history.response' && e.data.provider===provider && e.data.status===200 && e.data.path.includes('start_seq='));
@@ -38,7 +43,12 @@ export async function verifyRecovery(stand, recording) {
   const count=await stand.sql("select count(*) from "+schema+".ticks where provider_id='deribit-btc-perpetual' and trade_seq="+seq);
   assert.equal(count,'1');
   stand.event('test.passed',{trade_seq:seq,batch:confirmed,checkpoint:await checkpoint(),rows:Number(count)});
+}
 
+export async function verifyRecovery(stand, recording) {
+  await verifyWsRecovery(stand, recording);
+  const schema=schemas[stand.variant];
+  const checkpoint=async()=>Number(await stand.sql("select seq from "+schema+".provider_checkpoints where provider_id='deribit-btc-perpetual'"));
   if(stand.variant!=='Staged'){
     // Atomic stores can write directly to PostgreSQL even while a new disk reservation is refused.
     const offset=recording.refresh().length;

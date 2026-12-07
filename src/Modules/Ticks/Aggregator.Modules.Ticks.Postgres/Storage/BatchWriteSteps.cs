@@ -11,6 +11,7 @@ public sealed class BatchWriteSteps(NpgsqlUnitOfWork unitOfWork, BatchTables tab
 {
     private readonly PostgresObservationStore observations = new(unitOfWork, tables);
     public Npgsql.NpgsqlTransaction Transaction => unitOfWork.Transaction;
+    internal IReadOnlyList<TickRecord>? InsertedTrades { get; private set; }
 
     private readonly string InsertTicksSql = $"""
         INSERT INTO {tables.Valid} (provider_id, trade_id, ticker, price, volume, traded_at, received_at, content_hash, trade_seq)
@@ -109,9 +110,12 @@ public sealed class BatchWriteSteps(NpgsqlUnitOfWork unitOfWork, BatchTables tab
             }
         }
 
+        if (LabTrace.Enabled || AggregatorTelemetry.ReceiveToCommitMs.Enabled)
+            InsertedTrades = inserted.Select(key => candidates[key].Record).ToArray();
+
         return new TickWriteResult(new BatchOutcome(inserted.Count, duplicates, conflicts, quarantine.Count), quarantine)
         {
-            InsertedTrades = LabTrace.Enabled ? inserted.Select(key => candidates[key].Record).ToArray() : null
+            InsertedTrades = this.InsertedTrades
         };
     }
 

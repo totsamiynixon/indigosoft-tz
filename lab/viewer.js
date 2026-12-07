@@ -30,6 +30,14 @@ function recoveryMetric(label,value,total){
   return '<div><dt>'+label+'</dt><dd>'+count+compare+'</dd>'+bar+'</div>';
 }
 const fact=(label,value)=>'<div class="fact"><span>'+esc(label)+'</span><b>'+esc(value)+'</b></div>';
+function storedRows(s){
+  const {tables,rejectedResults}=s.sample;
+  if(!tables)return {};
+  if(s.variant!=='unified')return {written:tables.ticks,rejected:tables.rejected_ticks};
+  if(rejectedResults!=null)return {written:tables.ingest_results-rejectedResults,rejected:rejectedResults};
+  // Older unified recordings only sampled the total number of rows of both statuses.
+  return {written:s.commits,rejected:s.rejected,fromCommits:true};
+}
 function keyFor(record, venue, native=false){
   if(!record || record.ticker!==venues[venue].pair)return null;
   if(venue==='deribit')return record.tradeSequence;
@@ -145,6 +153,9 @@ function apply(s,e,venue,origin){
       }
       s.sample=d;s.db=true;break;
     case 'db.unavailable':s.db=false;break;
+    case 'test.passed':
+      if(s.outage && d.rows===1 && d.trade_seq!=null && d.batch)s.outage.verified=e;
+      break;
   }
   if(!['queue.accepted','db.sample','ws.received','exchange.frame'].includes(e.kind))s.journal.push(e);
 }
@@ -197,7 +208,6 @@ export function mount(shared){
   $('reset').textContent='К последнему событию';$('reset').title='Вернуться к концу записи';
   function goLive(){follow=true;playing=false;draw();}
   $('reset').onclick=goLive;
-  $('lost').previousElementSibling.textContent='Пропуски по данным БД';
   $('provider').onchange=e=>{venue=e.target.value;s=initial();node='ws';selectedFrame=pinnedBatch=null;feedback='';draw();};
   $('play').onclick=()=>{
     if((follow&&mode!=='replay')||playing){follow=playing=false;}
@@ -249,7 +259,9 @@ export function mount(shared){
     switch(node){
       case 'ws':
         info=venue==='deribit'?'При обрыве WS биржа продолжает создавать сделки. Приложение может получить пропущенные номера через API истории.':'Управление доставкой кадров от биржи к приложению.';
-        facts=fact('Канал WS',ws?'Подключён':'Разорван');controls=linkSettings(venue,ws);break;
+        facts=fact('Канал WS',ws?'Подключён':'Разорван');controls=linkSettings(venue,ws);
+        if(venue==='deribit')controls+=ctl('Проверить восстановление через SQL','verify-recovery',venue,null);
+        break;
       case 'api':
         info='Запрос диапазона и ответ биржи можно открыть целиком.';
         facts=fact('Состояние API',!s.services[venue]?'Биржа остановлена':s.links[venue+'-rest']==='off'?'Связь разорвана':s.faults.history>cursor?'Сбой HTTP 503':'Включён')+fact('Запросов истории',s.requests)+(s.reply?frameLink(s.reply):'');
@@ -281,15 +293,16 @@ export function mount(shared){
       }
       case 'app':facts=fact('Состояние',app?'Работает':'Остановлено');controls=service('aggregator',app);break;
       case 'db':
-        facts=fact('Строк в карантине',s.rejected);
-        if(venue==='deribit')facts+=fact('Подтверждено подряд',s.sample.checkpoint);
+        facts=fact('Карантин · все биржи',storedRows(s).rejected);
+        if(venue==='deribit')facts+=fact('Подтверждено подряд · Deribit',s.sample.checkpoint)
+          +fact('Открытых диапазонов Deribit · последний снимок БД',s.sample.tables?(s.sample.gaps?.length??0):null);
         if(venue==='alpha'){
           facts+=fact('Последний записанный trade_id · BTCUSDT',s.sample.binanceLast)
             +fact('Нижняя граница догрузки',s.sample.binanceFrom??(s.sample.tables?'Нет открытого диапазона':'—'))
             +'<p class="sub">При записи новых live-сделок последний trade_id может опережать сохранённую границу догрузки. <a href="/tests/Aggregator.IntegrationTests/Exchanges/BinanceCrashRecoveryTests.cs">Интеграционный тест Binance</a></p>';
         }
         controls=service('db',s.db)+latencySettings('db');break;
-      default:{const table=node.slice(6);facts=fact('Строк в последнем снимке',s.sample.tables?.[table]);if(table==='provider_checkpoints')facts+=fact('Подтверждено подряд',s.sample.checkpoint);}
+      default:{const table=node.slice(6);facts=fact('Строк в последнем снимке',s.sample.tables?.[table]);if(table==='provider_checkpoints'&&venue==='deribit')facts+=fact('Подтверждено подряд · Deribit',s.sample.checkpoint);}
     }
     if(['db','writer','sql'].includes(node) && s.db){
       const delay=s.links.db;
@@ -311,9 +324,10 @@ export function mount(shared){
   }
   function currentBatch(){
     const o=s.outage;
-    const recovered=o?.recovered.values().next().value;
+    const recovered=o?.verified?o.recovered.get(o.verified.data.trade_seq):o?.recovered.values().next().value;
     const row=recovered?s.rows.get(recovered.data.seq):null;
-    const linked=row?.batch?s.order[row.batch-1]:null;
+    const batchId=o?.verified?.data.batch??s.order[(row?.batch??0)-1];
+    const linked=s.batches.get(batchId);
     return {recovered,linked,batch:(pinnedBatch&&s.batches.get(pinnedBatch))||s.order.at(-1)};
   }
   function recovery(){
@@ -338,6 +352,10 @@ export function mount(shared){
         if(linked.commit)trail.push(moment(linked.commit,'Батч подтверждён'));
       }
     }else if(o.ids.size)trail.push('<span>Ожидаем сделку из ответа на запрос диапазона</span>');
+    if(o.verified){
+      const {trade_seq,rows,checkpoint}=o.verified.data;
+      trail.push(moment(o.verified,'SQL · сделка №'+trade_seq+' · строк '+rows+' · подтверждено до '+checkpoint));
+    }
     html('sequenceTrace',summary+'<ol class="trail" aria-label="События восстановления"><li>'+trail.join('</li><li>')+'</li></ol>');
   }
   function renderBatch(){
@@ -415,7 +433,7 @@ export function mount(shared){
     const status=(on,fallback='ok')=>on?fallback:'bad';
     const apiFault=s.faults.history>cursor;
     const detail={exchange:s.created+' сделок',api:!exchange?'Биржа остановлена':apiDown?'Связь разорвана':apiFault?'Сбой HTTP 503':s.reply?'Последний HTTP '+esc(s.historyCode):'Ожидание запроса',queue:esc(s.depth)+' сообщений',batch:newest?'Батч B'+newest.n:'Ожидает',db:s.db?'Доступна':'Нет связи',disk:(s.full?'Полон · ':s.blockedBatch?'Ждёт места · ':'')+s.disk.size+' батч.'};
-    const tableRows=(tables[s.variant]??[]).map(table=>({table,label:table==='provider_checkpoints'&&s.sample.checkpoint!=null?'seq '+esc(s.sample.checkpoint):esc(s.sample.tables?.[table]),state:cursor-s.tableChanged[table]<1200?'changed':''}));
+    const tableRows=(tables[s.variant]??[]).map(table=>({table,label:table==='provider_checkpoints'&&venue==='deribit'&&s.sample.checkpoint!=null?'seq '+esc(s.sample.checkpoint):esc(s.sample.tables?.[table]),state:cursor-s.tableChanged[table]<1200?'changed':''}));
     const latest=Object.values(s.writerSteps).sort((a,b)=>b.serial-a.serial)[0];
     const lastBatch=s.batches.get(latest?.data.batch);
     detail.writer=lastBatch?'Последний · B'+lastBatch.n:'Ожидает батч';
@@ -475,8 +493,12 @@ export function mount(shared){
     variantNote.textContent=variantError||(switching?'Запускается новый прогон…':'Смена способа записи начнёт новый прогон с пустой БД.');
     $text('sourceName',venueName()+' · '+venues[venue].pair);
     $text('priceTitle','Цена сделки · '+venues[venue].pair);
-    $text('created',s.created);$text('written',s.variant==='staged'?(s.sample.tables?.ticks??s.commits):s.commits);$text('rejected',s.variant==='staged'?(s.sample.tables?.rejected_ticks??s.rejected):s.rejected);
-    $text('lost',s.sample.tables?s.sample.gaps?.length??0:'—');
+    const rows=storedRows(s);
+    const countSource=rows.fromCommits?'По событиям коммита старой записи':'По последнему SQL-снимку, примерно раз в 2 с';
+    $('written').parentElement.title=$('rejected').parentElement.title=countSource;
+    $text('created',s.created);$text('written',rows.written??'—');$text('rejected',rows.rejected??'—');
+    $text('createdLabel','Создано · '+venueName());
+    $text('queueDepth',s.depth??'—');
     timeline();drawMap();inspector();recovery();renderBatch();frames();
     shared.chart((cursor-base())/1000,Array.from(s.rows.values()).filter(r=>r.time>=(cursor-base())/1000-42||r.received>=(cursor-base())/1000-42||r.stored>=(cursor-base())/1000-42));
     const journal=s.journal.slice(-100).reverse();

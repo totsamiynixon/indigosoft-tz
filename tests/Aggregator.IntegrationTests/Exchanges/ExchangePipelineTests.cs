@@ -48,6 +48,7 @@ public sealed class ExchangePipelineTests(PostgresFixture postgres)
                         await Eventually.HoldsAsync(async () => (await queries.ExecuteAsync(new SearchTicksQuery(id, Limit: 1))).Items.Count == 1, id);
                     using var api = new HttpClient { BaseAddress = new Uri(host.Urls.Single()) };
                     Assert.Equal(System.Net.HttpStatusCode.OK, (await api.GetAsync("/health")).StatusCode);
+                    Assert.Equal(System.Net.HttpStatusCode.OK, (await api.GetAsync("/ready")).StatusCode);
                     Assert.Equal(System.Net.HttpStatusCode.BadRequest, (await api.GetAsync("/ticks?after=invalid!")).StatusCode);
                     var page = await api.GetFromJsonAsync<TickPage>("/ticks?providerId=alpha&ticker=btcusdt&limit=1");
                     var trade = Assert.Single(page!.Items);
@@ -55,9 +56,19 @@ public sealed class ExchangePipelineTests(PostgresFixture postgres)
 
                     var start = await Position();
                     using var http = new HttpClient { BaseAddress = new Uri(deribit.Urls.Single()) };
+                    var outageStarted = System.Diagnostics.Stopwatch.StartNew();
                     (await http.PostAsJsonAsync("/faults/unavailable", new { seconds = 10 })).EnsureSuccessStatusCode();
                     (await http.PostAsJsonAsync("/faults/history", new { status = 503, seconds = 1 })).EnsureSuccessStatusCode();
                     (await http.PostAsJsonAsync("/faults/disconnect", new { })).EnsureSuccessStatusCode();
+
+                    var disconnectedAt = DateTimeOffset.UtcNow;
+                    foreach (var id in new[] { "alpha", "gamma" })
+                    {
+                        await Eventually.HoldsAsync(async () => (await queries.ExecuteAsync(
+                            new SearchTicksQuery(id, FromUtc: disconnectedAt, Limit: 1))).Items.Count == 1,
+                            $"{id} commits a trade generated during the Deribit WS outage", TimeSpan.FromSeconds(5));
+                    }
+                    Assert.True(outageStarted.Elapsed < TimeSpan.FromSeconds(10), "Both sources advanced before Deribit could reconnect");
 
                     await Eventually.HoldsAsync(async () => (await Position()).Confirmed >= start.Confirmed + 60,
                         "a contiguous Deribit prefix including trades published during the disconnect");

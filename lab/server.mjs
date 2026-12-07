@@ -6,7 +6,7 @@ import { basename, join, resolve } from 'node:path';
 import { Stand,root,schemas } from './stand.mjs';
 import { Recording } from './recording.mjs';
 import { listen } from './network.mjs';
-import { verifyRecovery } from './recovery-test.mjs';
+import { verifyRecovery, verifyWsRecovery } from './recovery-test.mjs';
 
 const [mode='live',arg]=process.argv.slice(2);
 if(!['live','test','replay'].includes(mode)) throw Error('node lab/server.mjs live|test [вариант] или replay <каталог записи>');
@@ -99,8 +99,10 @@ const server=http.createServer(async(req,res)=>{
         const command=JSON.parse(body);
         if(closing)return json(409,'Стенд останавливается');
         const runId=basename(directory);
-        if((command.runId!==undefined||command.action==='variant')&&command.runId!==runId)return json(409,'Прогон уже сменился');
-        operation=command.action==='variant'?switchVariant(command.value):stand.control(command);
+        if((command.runId!==undefined||command.action==='variant'||command.action==='verify-recovery')&&command.runId!==runId)return json(409,'Прогон уже сменился');
+        if(command.action==='verify-recovery') operation=verifyWsRecovery(stand,recording);
+        else if(command.action==='variant') operation=switchVariant(command.value);
+        else operation=stand.control(command);
         await operation;
         return json(200,{ok:true,runId:basename(directory)});
       }finally{busy=false;operation=null;}

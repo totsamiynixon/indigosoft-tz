@@ -83,8 +83,10 @@ export class Stand {
     const tables=this.variant==='BatchWithStatus'?['ingest_results','provider_checkpoints']:['ticks','rejected_ticks','provider_checkpoints'];
     if(this.variant==='Staged')tables.push('pending_stream_batches');
     const counts=tables.map(t=>"'"+t+"',(select count(*) from "+schema+"."+t+")").join(',');
+    const rejectedResults=this.variant==='BatchWithStatus'
+      ?",'rejectedResults',(select count(*) from "+schema+".ingest_results where status='rejected')":"";
     const binance="'binanceLast',(select trade_id from "+schema+".ticks where provider_id='alpha' and ticker='BTCUSDT' order by traded_at desc,length(trade_id) desc,trade_id desc limit 1),'binanceFrom',(select from_id from "+schema+".binance_recovery where provider_id='alpha' and instrument='BTCUSDT')";
-    const sql="select json_build_object("+binance+",'tables',json_build_object("+counts+"),'checkpoint',(select seq from "+schema+".provider_checkpoints where provider_id='deribit-btc-perpetual'),'gaps',(select json_agg(json_build_object('range',span::text,'attempts',attempts,'status',status)) from "+schema+".trade_recovery_gaps))";
+    const sql="select json_build_object("+binance+rejectedResults+",'tables',json_build_object("+counts+"),'checkpoint',(select seq from "+schema+".provider_checkpoints where provider_id='deribit-btc-perpetual'),'gaps',(select json_agg(json_build_object('range',span::text,'attempts',attempts,'status',status)) from "+schema+".trade_recovery_gaps))";
     const sample=async()=>{
       try{if(this.dbRunning)this.event('db.sample',JSON.parse(await this.sql(sql)));}
       catch(error){if(!this.closing)this.event('db.unavailable',{message:error.message.split('\n')[0]});}

@@ -5,6 +5,22 @@ namespace Aggregator.Api;
 
 internal static class TickEndpoints
 {
+    public static async Task<IResult> ReadyAsync(ITickQueries ticks, CancellationToken cancellationToken)
+    {
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeout.CancelAfter(TimeSpan.FromSeconds(2));
+        try
+        {
+            await ticks.ExecuteAsync(new SearchTicksQuery(Limit: 1), timeout.Token);
+            return Results.Ok(new { status = "ready" });
+        }
+        catch (Exception ex) when (!cancellationToken.IsCancellationRequested &&
+            ex is NpgsqlException or TimeoutException or OperationCanceledException)
+        {
+            return Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
+        }
+    }
+
     public static async Task<IResult> SearchAsync(string? providerId, string? ticker, DateTimeOffset? from, DateTimeOffset? to,
         string? after, int? limit, ITickQueries ticks, CancellationToken cancellationToken)
     {
