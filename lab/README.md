@@ -1,6 +1,8 @@
 # Стенд агрегатора
 
-Откройте `TickAggregator.slnx` и запустите **LiveLab**. Нужны .NET 10, Node.js 22+ и Docker с Linux-контейнерами. Тот же стартовый проект доступен через `.\Start-Lab.ps1` в Windows. Для ручного запуска управляющего процесса из терминала соберите приложения в Debug.
+Для запуска стенда нужны .NET 10, Node.js 22+ и Docker с Linux-контейнерами. В IDE откройте `TickAggregator.slnx` и запустите **LiveLab**. Из терминала выполните `dotnet run --project lab/LiveLab` в корне репозитория.
+
+Чтобы запустить управляющий процесс напрямую через Node.js, сначала соберите приложения в Debug.
 
 ```sh
 dotnet build TickAggregator.slnx
