@@ -48,7 +48,6 @@ public sealed class ExchangePipelineTests(PostgresFixture postgres)
                         await Eventually.HoldsAsync(async () => (await queries.ExecuteAsync(new SearchTicksQuery(id, Limit: 1))).Items.Count == 1, id);
                     using var api = new HttpClient { BaseAddress = new Uri(host.Urls.Single()) };
                     Assert.Equal(System.Net.HttpStatusCode.OK, (await api.GetAsync("/health")).StatusCode);
-                    Assert.Equal(System.Net.HttpStatusCode.OK, (await api.GetAsync("/ready")).StatusCode);
                     Assert.Equal(System.Net.HttpStatusCode.BadRequest, (await api.GetAsync("/ticks?after=invalid!")).StatusCode);
                     var page = await api.GetFromJsonAsync<TickPage>("/ticks?providerId=alpha&ticker=btcusdt&limit=1");
                     var trade = Assert.Single(page!.Items);

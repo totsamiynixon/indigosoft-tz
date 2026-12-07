@@ -1,6 +1,4 @@
 using Aggregator.IntegrationTests.Infrastructure;
-using System.Diagnostics.Metrics;
-using Aggregator.Core;
 using Aggregator.IntegrationTests.Coordination;
 using Aggregator.Ingestion.Core;
 using Aggregator.Modules.Ticks.Contracts.Queries;
@@ -76,15 +74,6 @@ public sealed class TickStorageTests(PostgresFixture postgres)
     {
         await postgres.ResetAsync();
         await using var host = new StorageHost(postgres, variant);
-        var latencySamples = 0;
-        var latency = AggregatorTelemetry.ReceiveToCommitMs;
-        using var listener = new MeterListener();
-        listener.InstrumentPublished = (instrument, subscriber) =>
-        {
-            if (instrument == latency) subscriber.EnableMeasurementEvents(instrument);
-        };
-        listener.SetMeasurementEventCallback<double>((_, _, _, _) => Interlocked.Increment(ref latencySamples));
-        listener.Start();
         await host.WriteAsync(Batch(Trade("100", 100)));
         var rows = Enumerable.Range(101,10).Where(n => n != 105).Select(n => Trade(n.ToString(), n)).ToArray();
         var batch = Batch(rows) with { Rejected = [Rejected(105)] };
@@ -94,7 +83,6 @@ public sealed class TickStorageTests(PostgresFixture postgres)
         {
             await Assert.ThrowsAsync<PostgresException>(() => host.WriteAsync(batch));
             Assert.Equal(1 + visible, await host.CountAsync("ticks"));
-            Assert.Equal(1 + visible, latencySamples);
             Assert.Equal(100, (await host.Queries.ExecuteAsync(new GetTradeRecoveryPositionQuery(Source))).Confirmed);
         }
         finally { await host.SqlAsync($"ALTER TABLE {table} DROP CONSTRAINT injected_failure"); }
@@ -102,7 +90,6 @@ public sealed class TickStorageTests(PostgresFixture postgres)
         await host.RestartAsync();
         await host.WriteAsync(batch);
         Assert.Equal(10, await host.CountAsync("ticks"));
-        Assert.Equal(10, latencySamples);
         Assert.Equal(110, (await host.Queries.ExecuteAsync(new GetTradeRecoveryPositionQuery(Source))).Confirmed);
         Assert.Equal(variant == "BatchWithStatus" ? 11 : 1, await host.CountAsync(table));
     }

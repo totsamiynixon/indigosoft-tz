@@ -31,8 +31,6 @@ public static class AggregatorTelemetry
     public static readonly Counter<long> DiskDrained = Meter.CreateCounter<long>("tick.diskbuffer.drained", description: "Records replayed from the disk buffer into the DB");
     public static readonly Histogram<int> BatchSize = Meter.CreateHistogram<int>("tick.batch.size");
     public static readonly Histogram<double> WriteDurationMs = Meter.CreateHistogram<double>("tick.write.duration", unit: "ms");
-    public static readonly Histogram<double> ReceiveToCommitMs = Meter.CreateHistogram<double>(
-        "tick.receive_to_commit", unit: "ms", description: "Time from receipt to the acknowledged commit of a newly inserted trade");
 
     // Connections
     public static readonly Counter<long> Reconnects = Meter.CreateCounter<long>("provider.reconnects");

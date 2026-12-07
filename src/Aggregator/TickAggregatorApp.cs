@@ -13,7 +13,6 @@ internal static class TickAggregatorApp
         app.MapGet("/tests/Aggregator.IntegrationTests/Exchanges/BinanceCrashRecoveryTests.cs",
             () => LabFile("binance-test.txt", "text/plain; charset=utf-8"));
         app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
-        app.MapGet("/ready", TickEndpoints.ReadyAsync);
         app.MapGet("/ticks", TickEndpoints.SearchAsync);
         return app;
     }
